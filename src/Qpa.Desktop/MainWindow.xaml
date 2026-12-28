@@ -19,6 +19,8 @@
     <Button Style="{StaticResource QpaButton}" Click="RemoveImage_Click" Content="Remove"/>
     <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo"/>
     <Button Style="{StaticResource QpaButton}" Click="Poster_Click" Content="Poster / Tiling" ToolTip="Split an image across multiple sheets to make a large poster"/>
+    <Button Style="{StaticResource QpaButton}" Click="Crop_Click" Content="Crop" ToolTip="Select and crop the chosen image"/>
+    <Button Style="{StaticResource QpaButton}" Click="RotateSelected_Click" Content="Rotate selected" ToolTip="Rotate only the selected images"/>
    </StackPanel>
   </Border>
   <Grid Grid.Row="2" Margin="12">
@@ -34,7 +36,7 @@
     </Grid>
    </Border>
    <Grid Grid.Column="1" Margin="4,0"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="40"/></Grid.RowDefinitions>
-    <Border Background="#E9EEF3" CornerRadius="8" Padding="12" ClipToBounds="True"><Viewbox Stretch="Uniform" MaxWidth="520" MaxHeight="650"><Border x:Name="PageFrame" Background="White" BorderBrush="#C8D1DA" BorderThickness="1" Width="794" Height="1123"><Canvas x:Name="PageCanvas" Width="794" Height="1123" Background="White"/></Border></Viewbox></Border>
+    <Border Background="#E9EEF3" CornerRadius="8" Padding="12" ClipToBounds="True"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"><Viewbox x:Name="PageViewbox" Stretch="Uniform" MaxWidth="520" MaxHeight="650"><Border x:Name="PageFrame" Background="White" BorderBrush="#C8D1DA" BorderThickness="1" Width="794" Height="1123"><Canvas x:Name="PageCanvas" Width="794" Height="1123" Background="White"/></Border></Viewbox></ScrollViewer></Border>
     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
      <Button Style="{StaticResource QpaButton}" Padding="8,4" Click="PreviousPage_Click" Content="‹" ToolTip="Previous page"/>
      <TextBlock x:Name="PageInfoText" Text="Page 0 of 0" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
