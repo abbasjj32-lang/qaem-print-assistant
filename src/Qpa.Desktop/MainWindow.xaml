@@ -18,8 +18,6 @@
     <Button Style="{StaticResource QpaButton}" Click="AddImages_Click" ToolTip="Add one or more images" Content="＋  Add images"/>
     <Button Style="{StaticResource QpaButton}" Click="RemoveImage_Click" Content="Remove"/>
     <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo"/>
-    <TextBlock Text="Mode" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="12,0,4,0"/>
-    <ComboBox x:Name="ModeCombo" Width="128" SelectedIndex="0"><ComboBoxItem Content="Document"/><ComboBoxItem Content="Photo"/></ComboBox>
    </StackPanel>
   </Border>
   <Grid Grid.Row="2" Margin="12">
