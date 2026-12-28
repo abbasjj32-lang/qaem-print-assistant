@@ -1,0 +1,436 @@
+using Microsoft.Win32;
+using Qaem.PrintAssistant.Models;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Printing;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Markup;
+
+namespace Qaem.PrintAssistant;
+
+public partial class MainWindow : Window
+{
+    private readonly ObservableCollection<PrintImageItem> _images = new();
+    private int _pageIndex;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ImagesList.ItemsSource = _images;
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        LoadFiles(Environment.GetCommandLineArgs().Skip(1));
+        RenderPreview();
+    }
+
+    private void AddImages_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Add images to QPA",
+            Filter = "Images|*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff;*.gif|All files|*.*",
+            Multiselect = true
+        };
+        if (dialog.ShowDialog(this) == true)
+            LoadFiles(dialog.FileNames);
+    }
+
+    private void LoadFiles(IEnumerable<string> paths)
+    {
+        var added = 0;
+        foreach (var path in paths)
+        {
+            try
+            {
+                if (!File.Exists(path) || _images.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+                image.UriSource = new Uri(Path.GetFullPath(path));
+                image.EndInit();
+                image.Freeze();
+                _images.Add(new PrintImageItem(path, image));
+                added++;
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Could not load {Path.GetFileName(path)}: {ex.Message}";
+            }
+        }
+
+        if (_images.Count > 0 && ImagesList.SelectedIndex < 0)
+            ImagesList.SelectedIndex = 0;
+
+        _pageIndex = 0;
+        UpdateCounts();
+        RenderPreview();
+        if (added > 0)
+            StatusText.Text = $"Added {added} image(s). Ready to preview or print.";
+    }
+
+    private void RemoveImage_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = ImagesList.SelectedItems.Cast<PrintImageItem>().ToList();
+        if (selected.Count == 0 && ImagesList.SelectedItem is PrintImageItem current)
+            selected.Add(current);
+
+        foreach (var item in selected)
+            _images.Remove(item);
+
+        if (_images.Count > 0 && ImagesList.SelectedIndex < 0)
+            ImagesList.SelectedIndex = 0;
+
+        _pageIndex = 0;
+        UpdateCounts();
+        RenderPreview();
+    }
+
+    private void ImagesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        RenderPreview();
+    }
+
+    private void Options_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        RenderPreview();
+    }
+
+    private void PreviousPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pageIndex > 0) _pageIndex--;
+        RenderPreview();
+    }
+
+    private void NextPage_Click(object sender, RoutedEventArgs e)
+    {
+        var total = GetPageCount();
+        if (_pageIndex + 1 < total) _pageIndex++;
+        RenderPreview();
+    }
+
+    private void Rotate_Click(object sender, RoutedEventArgs e) =>
+        ApplyToTargets(item => item.Apply(Rotate(item.Current, 90)), "Rotated image(s).");
+
+    private void Grayscale_Click(object sender, RoutedEventArgs e) =>
+        ApplyToTargets(item => item.Apply(ToGrayscale(item.Current)), "Converted image(s) to grayscale.");
+
+    private void Contrast_Click(object sender, RoutedEventArgs e) =>
+        ApplyToTargets(item => item.Apply(AdjustContrast(item.Current, 1.22)), "Improved contrast.");
+
+    private void AutoTrim_Click(object sender, RoutedEventArgs e) =>
+        ApplyToTargets(item => item.Apply(TrimUniformBorders(item.Current)), "Trimmed detected uniform borders.");
+
+    private void Undo_Click(object sender, RoutedEventArgs e)
+    {
+        var changed = 0;
+        foreach (var item in GetTargets())
+            if (item.Undo()) changed++;
+        RenderPreview();
+        StatusText.Text = changed == 0 ? "There are no adjustments to undo." : $"Undid the last adjustment on {changed} image(s).";
+    }
+
+    private void ApplyToTargets(Action<PrintImageItem> action, string message)
+    {
+        var targets = GetTargets().ToList();
+        if (targets.Count == 0)
+        {
+            MessageBox.Show(this, "Add or select an image first.", "Qaem Print Assistant", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        foreach (var item in targets)
+        {
+            try { action(item); }
+            catch (Exception ex) { StatusText.Text = $"Skipped {item.Name}: {ex.Message}"; }
+        }
+        RenderPreview();
+        StatusText.Text = message;
+    }
+
+    private IEnumerable<PrintImageItem> GetTargets()
+    {
+        if (ApplyScopeCombo.SelectedIndex == 1)
+        {
+            var selected = ImagesList.SelectedItems.Cast<PrintImageItem>().ToList();
+            if (selected.Count > 0) return selected;
+            if (ImagesList.SelectedItem is PrintImageItem current) return new[] { current };
+        }
+        return _images.ToList();
+    }
+
+    private static BitmapSource Rotate(BitmapSource source, double angle)
+    {
+        var transformed = new TransformedBitmap(source, new RotateTransform(angle));
+        transformed.Freeze();
+        return transformed;
+    }
+
+    private static BitmapSource ToGrayscale(BitmapSource source)
+    {
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Gray8, null, 0);
+        converted.Freeze();
+        return converted;
+    }
+
+    private static BitmapSource AdjustContrast(BitmapSource source, double factor)
+    {
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var stride = converted.PixelWidth * 4;
+        var pixels = new byte[stride * converted.PixelHeight];
+        converted.CopyPixels(pixels, stride, 0);
+
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            for (var channel = 0; channel < 3; channel++)
+                pixels[i + channel] = (byte)Math.Clamp((int)(((pixels[i + channel] - 128) * factor) + 128), 0, 255);
+        }
+
+        var result = BitmapSource.Create(converted.PixelWidth, converted.PixelHeight, converted.DpiX, converted.DpiY,
+            PixelFormats.Bgra32, null, pixels, stride);
+        result.Freeze();
+        return result;
+    }
+
+    private static BitmapSource TrimUniformBorders(BitmapSource source)
+    {
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var width = converted.PixelWidth;
+        var height = converted.PixelHeight;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        converted.CopyPixels(pixels, stride, 0);
+
+        int RowCrop(int y)
+        {
+            double sum = 0, sum2 = 0;
+            for (var x = 0; x < width; x++)
+            {
+                var i = y * stride + x * 4;
+                var luminance = pixels[i + 2] * 0.299 + pixels[i + 1] * 0.587 + pixels[i] * 0.114;
+                sum += luminance; sum2 += luminance * luminance;
+            }
+            var mean = sum / width;
+            var variance = (sum2 / width) - (mean * mean);
+            return (mean < 16 || mean > 248) && variance < 22 ? 1 : 0;
+        }
+
+        int ColCrop(int x)
+        {
+            double sum = 0, sum2 = 0;
+            for (var y = 0; y < height; y++)
+            {
+                var i = y * stride + x * 4;
+                var luminance = pixels[i + 2] * 0.299 + pixels[i + 1] * 0.587 + pixels[i] * 0.114;
+                sum += luminance; sum2 += luminance * luminance;
+            }
+            var mean = sum / height;
+            var variance = (sum2 / height) - (mean * mean);
+            return (mean < 16 || mean > 248) && variance < 22 ? 1 : 0;
+        }
+
+        var top = 0;
+        var bottom = height - 1;
+        var left = 0;
+        var right = width - 1;
+        var maxY = (int)(height * 0.12);
+        var maxX = (int)(width * 0.12);
+
+        while (top < maxY && top < bottom && RowCrop(top) == 1) top++;
+        while (height - 1 - bottom < maxY && bottom > top && RowCrop(bottom) == 1) bottom--;
+        while (left < maxX && left < right && ColCrop(left) == 1) left++;
+        while (width - 1 - right < maxX && right > left && ColCrop(right) == 1) right--;
+
+        if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1)
+            return source;
+
+        var cropWidth = right - left + 1;
+        var cropHeight = bottom - top + 1;
+        if (cropWidth < width * 0.6 || cropHeight < height * 0.6)
+            return source;
+
+        var cropped = new CroppedBitmap(source, new Int32Rect(left, top, cropWidth, cropHeight));
+        cropped.Freeze();
+        return cropped;
+    }
+
+    private int ImagesPerPage => LayoutCombo.SelectedIndex switch
+    {
+        1 => 2, 2 => 4, 3 => 6, 4 => 9, _ => 1
+    };
+
+    private int GetPageCount() => _images.Count == 0 ? 0 : (int)Math.Ceiling((double)_images.Count / ImagesPerPage);
+
+    private (double Width, double Height) GetPaperSize() => PaperCombo.SelectedIndex switch
+    {
+        1 => (559, 794),
+        2 => (816, 1056),
+        _ => (794, 1123)
+    };
+
+    private void UpdateCounts()
+    {
+        ImageCountText.Text = $"{_images.Count} item(s)";
+    }
+
+    private BitmapSource GetOutputBitmap(BitmapSource source) =>
+        OutputCombo.SelectedIndex == 0 ? ToGrayscale(source) : source;
+
+    private void RenderPreview()
+    {
+        if (PageCanvas is null || PaperCombo is null || LayoutCombo is null) return;
+
+        var size = GetPaperSize();
+        PageFrame.Width = size.Width;
+        PageFrame.Height = size.Height;
+        PageCanvas.Width = size.Width;
+        PageCanvas.Height = size.Height;
+        PageCanvas.Children.Clear();
+
+        var totalPages = GetPageCount();
+        if (totalPages == 0)
+        {
+            PageInfoText.Text = "Page 0 of 0";
+            UpdateCounts();
+            return;
+        }
+
+        _pageIndex = Math.Clamp(_pageIndex, 0, totalPages - 1);
+        var margin = 42.0;
+        var gap = 16.0;
+        var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
+        var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
+        var contentWidth = size.Width - margin * 2;
+        var contentHeight = size.Height - margin * 2;
+        var cellWidth = (contentWidth - gap * (columns - 1)) / columns;
+        var cellHeight = (contentHeight - gap * (rows - 1)) / rows;
+        var start = _pageIndex * ImagesPerPage;
+
+        for (var index = 0; index < ImagesPerPage && start + index < _images.Count; index++)
+        {
+            var row = index / columns;
+            var column = index % columns;
+            var cell = new Border
+            {
+                Width = cellWidth,
+                Height = cellHeight,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(232, 237, 241)),
+                BorderThickness = new Thickness(0.7),
+                Padding = new Thickness(7),
+                Child = new Image
+                {
+                    Source = GetOutputBitmap(_images[start + index].Current),
+                    Stretch = Stretch.Uniform,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                }
+            };
+            Canvas.SetLeft(cell, margin + column * (cellWidth + gap));
+            Canvas.SetTop(cell, margin + row * (cellHeight + gap));
+            PageCanvas.Children.Add(cell);
+        }
+
+        PageInfoText.Text = $"Page {_pageIndex + 1} of {totalPages}";
+        UpdateCounts();
+    }
+
+    private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false);
+
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true);
+
+    private void RunPrint(bool saveAsPdf)
+    {
+        if (_images.Count == 0)
+        {
+            MessageBox.Show(this, "Add at least one image before printing.", "Qaem Print Assistant",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            var dialog = new PrintDialog();
+            if (saveAsPdf)
+            {
+                var pdfQueue = new LocalPrintServer().GetPrintQueues()
+                    .FirstOrDefault(q => q.Name.Contains("Microsoft Print to PDF", StringComparison.OrdinalIgnoreCase));
+                if (pdfQueue is null)
+                {
+                    MessageBox.Show(this, "Microsoft Print to PDF is not available. Enable this Windows feature or choose it from the Print dialog.",
+                        "PDF printer unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                dialog.PrintQueue = pdfQueue;
+            }
+
+            var pageSize = GetPaperSize();
+            dialog.PrintTicket = new PrintTicket
+            {
+                PageMediaSize = new PageMediaSize(pageSize.Width, pageSize.Height),
+                PageOrientation = PageOrientation.Portrait
+            };
+
+            if (dialog.ShowDialog() != true) return;
+
+            var document = BuildDocument(pageSize.Width, pageSize.Height);
+            dialog.PrintDocument(document.DocumentPaginator, saveAsPdf ? "Qaem Print Assistant PDF" : "Qaem Print Assistant");
+            StatusText.Text = saveAsPdf
+                ? "PDF job sent. Follow the Microsoft Print to PDF save prompt."
+                : "Print job sent to the selected printer.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"The print job could not be created.\n\n{ex.Message}",
+                "Print error", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusText.Text = "Print failed. Check the selected printer and driver.";
+        }
+    }
+
+    private FixedDocument BuildDocument(double pageWidth, double pageHeight)
+    {
+        var document = new FixedDocument();
+        document.DocumentPaginator.PageSize = new Size(pageWidth, pageHeight);
+        var margin = 42.0;
+        var gap = 16.0;
+        var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
+        var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
+        var contentWidth = pageWidth - margin * 2;
+        var contentHeight = pageHeight - margin * 2;
+        var cellWidth = (contentWidth - gap * (columns - 1)) / columns;
+        var cellHeight = (contentHeight - gap * (rows - 1)) / rows;
+
+        for (var pageIndex = 0; pageIndex < GetPageCount(); pageIndex++)
+        {
+            var page = new FixedPage { Width = pageWidth, Height = pageHeight, Background = Brushes.White };
+            var start = pageIndex * ImagesPerPage;
+            for (var index = 0; index < ImagesPerPage && start + index < _images.Count; index++)
+            {
+                var row = index / columns;
+                var column = index % columns;
+                var image = new Image
+                {
+                    Source = GetOutputBitmap(_images[start + index].Current),
+                    Stretch = Stretch.Uniform,
+                    Width = cellWidth - 14,
+                    Height = cellHeight - 14
+                };
+                FixedPage.SetLeft(image, margin + column * (cellWidth + gap) + 7);
+                FixedPage.SetTop(image, margin + row * (cellHeight + gap) + 7);
+                page.Children.Add(image);
+            }
+
+            var pageContent = new PageContent();
+            ((IAddChild)pageContent).AddChild(page);
+            document.Pages.Add(pageContent);
+        }
+        return document;
+    }
+}
