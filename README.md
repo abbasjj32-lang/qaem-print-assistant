@@ -92,6 +92,7 @@ Windows photo printing, photo print assistant, image printing software, Windows 
 - [Technical architecture](docs/ARCHITECTURE.md)
 - [Licensing architecture](docs/LICENSING.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Preview test plan](docs/PREVIEW_TEST_PLAN.md)
 - [Brand assets](assets/brand/)
 - [Security policy](SECURITY.md)
 - [Support and orders](SUPPORT.md)
@@ -99,4 +100,4 @@ Windows photo printing, photo print assistant, image printing software, Windows 
 
 ## Current release state
 
-There is no production release yet. Release notes and installer links will be published here only after Windows compatibility testing, print-driver validation, security review, code signing, and installer verification are complete.
+The repository now contains the first WPF preview implementation. The Windows CI workflow builds a self-contained x64 preview and a branded installer; use the **QPA Preview Build** workflow with `workflow_dispatch` from the `main` branch to produce the current build. Preview builds are for user testing only. Online activation, publisher code signing, advanced AI restoration/upscaling, free-form placement, and custom text overlays are not part of this preview. A production release requires Windows/printer testing, a live licensing service, code signing, privacy/EULA review, and installer verification.
