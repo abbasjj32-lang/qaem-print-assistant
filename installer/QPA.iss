@@ -1,9 +1,9 @@
 #ifndef AppVersion
-#define AppVersion "0.2.0-preview"
+#define AppVersion "0.3.0-preview"
 #endif
 #define AppName "Qaem Print Assistant"
 #define AppExe "QPA.exe"
-#define AppFileVersion "0.2.0.0"
+#define AppFileVersion "0.3.0.0"
 
 [Setup]
 AppId={{A7A7A19A-6A2B-4A44-9E9B-2B6D8045C1F1}
