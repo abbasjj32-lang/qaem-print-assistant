@@ -1,0 +1,41 @@
+# Visual Studio / .NET
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+
+# Build and packaging output
+artifacts/
+publish/
+Packages/
+AppPackages/
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.msi
+*.exe
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+secrets/
+**/appsettings.Local.json
+**/appsettings.Production.json
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem
+
+# IDE and OS noise
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
