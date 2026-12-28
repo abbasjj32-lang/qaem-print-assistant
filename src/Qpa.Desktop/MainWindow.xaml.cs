@@ -230,17 +230,17 @@ public partial class MainWindow : Window
         _isDraggingText = false;
     }
 
-    private void Rotate_Click(object sender, RoutedEventArgs e) =>
-        ApplyToTargets(item => item.Apply(Rotate(item.Current, 90)), "Rotated image(s).");
+    private async void Rotate_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(source => Rotate(source, 90), "Rotated image(s).");
 
-    private void Grayscale_Click(object sender, RoutedEventArgs e) =>
-        ApplyToTargets(item => item.Apply(ToGrayscale(item.Current)), "Converted image(s) to grayscale.");
+    private async void Grayscale_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(ToGrayscale, "Converted image(s) to grayscale.");
 
-    private void Contrast_Click(object sender, RoutedEventArgs e) =>
-        ApplyToTargets(item => item.Apply(AdjustContrast(item.Current, 1.22)), "Improved contrast.");
+    private async void Contrast_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(source => AdjustContrast(source, 1.22), "Improved contrast.");
 
-    private void AutoTrim_Click(object sender, RoutedEventArgs e) =>
-        ApplyToTargets(item => item.Apply(TrimUniformBorders(item.Current)), "Trimmed detected uniform borders.");
+    private async void AutoTrim_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(TrimUniformBorders, "Trimmed detected uniform borders.");
 
     private void Undo_Click(object sender, RoutedEventArgs e)
     {
@@ -251,7 +251,7 @@ public partial class MainWindow : Window
         StatusText.Text = changed == 0 ? "There are no adjustments to undo." : $"Undid the last adjustment on {changed} image(s).";
     }
 
-    private void ApplyToTargets(Action<PrintImageItem> action, string message)
+    private async Task ApplyToTargetsAsync(Func<BitmapSource, BitmapSource> operation, string message)
     {
         var targets = GetTargets().ToList();
         if (targets.Count == 0)
@@ -260,11 +260,23 @@ public partial class MainWindow : Window
             return;
         }
 
+        var processed = 0;
         foreach (var item in targets)
         {
-            try { action(item); }
-            catch (Exception ex) { StatusText.Text = $"Skipped {item.Name}: {ex.Message}"; }
+            try
+            {
+                StatusText.Text = $"Processing {processed + 1} of {targets.Count}: {item.Name}…";
+                var source = item.Current;
+                var result = await Task.Run(() => operation(source));
+                item.Apply(result);
+                processed++;
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Skipped {item.Name}: {ex.Message}";
+            }
         }
+
         RenderPreview();
         StatusText.Text = message;
     }
@@ -404,8 +416,8 @@ public partial class MainWindow : Window
         ImageCountText.Text = $"{_images.Count} item(s)";
     }
 
-    private BitmapSource GetOutputBitmap(BitmapSource source) =>
-        OutputCombo.SelectedIndex == 0 ? ToGrayscale(source) : source;
+    private BitmapSource GetOutputBitmap(PrintImageItem item) =>
+        OutputCombo.SelectedIndex == 0 ? item.GetGrayscale() : item.Current;
 
     private void RenderPreview()
     {
@@ -464,7 +476,7 @@ public partial class MainWindow : Window
                 Padding = new Thickness(7),
                 Child = new Image
                 {
-                    Source = GetOutputBitmap(item.Current),
+                    Source = GetOutputBitmap(item),
                     Stretch = Stretch.Uniform,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Stretch
