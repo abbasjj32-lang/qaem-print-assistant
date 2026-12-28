@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "For product information, licensing, or commercial enquiries, contact Qaem System."
+title: "Qaem Print Assistant"
+abstract: "A planned Windows desktop assistant for fast image printing, live page layouts, image cleanup, batch adjustments, PDF output, and ink-aware printing."
+type: software
+authors:
+  - name: "Qaem System"
+    email: "abbasjj@ymail.com"
+    website: "https://qaemsystem.ir"
+repository-code: "https://github.com/abbasjj32-lang/qaem-print-assistant"
+url: "https://qaemsystem.ir"
+license: LicenseRef-Proprietary
+license-url: "https://github.com/abbasjj32-lang/qaem-print-assistant/blob/main/LICENSE"
+keywords:
+  - Windows
+  - photo printing
+  - image processing
+  - PDF
+  - print layout
+  - ink saving
+  - Fluent Design

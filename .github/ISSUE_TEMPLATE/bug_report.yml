@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a reproducible issue in QPA.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove personal information, document content, activation codes, and device identifiers from screenshots."
+  - type: input
+    id: version
+    attributes:
+      label: QPA version
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer model and driver
+      placeholder: "Use N/A if this does not involve a printer"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Do not include licence codes, private photos, or confidential documents.

@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a focused improvement for QPA.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would a good solution look like?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Product area
+      options:
+        - Printing and page layout
+        - Image editing and cleanup
+        - Batch processing
+        - PDF
+        - Templates
+        - Performance
+        - Licensing and activation
+        - Installer and Windows integration
+        - Accessibility and localisation
+        - Other
+    validations:
+      required: true

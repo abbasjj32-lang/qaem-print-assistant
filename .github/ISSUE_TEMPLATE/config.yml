@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Orders and support
+    url: https://qaemsystem.ir
+    about: Visit the official Qaem System website.
+  - name: Private security report
+    url: mailto:abbasjj@ymail.com
+    about: Report security concerns privately. Do not post secrets in public issues.
