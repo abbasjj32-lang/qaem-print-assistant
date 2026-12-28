@@ -651,7 +651,7 @@ public partial class MainWindow : Window
                     : margin + row * (cellHeight + gap);
                 var image = new Image
                 {
-                    Source = GetOutputBitmap(item.Current),
+                    Source = GetOutputBitmap(item),
                     Stretch = Stretch.Uniform,
                     Width = cellWidth - 14,
                     Height = cellHeight - 14
