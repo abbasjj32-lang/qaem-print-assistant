@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
-  <title id="title">Qaem Print Assistant QPA mark</title>
-  <desc id="desc">Minimal geometric Q symbol with a paper-like tail.</desc>
-  <g fill="none" stroke="#1B3858" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M92 82a40 40 0 1 1 8-24" stroke-width="12"/>
-    <path d="M72 68l24 24 13-13" stroke="#1686B8" stroke-width="10"/>
-    <path d="M43 40h28v34H43z" stroke-width="5"/>
-    <path d="M50 51h14M50 61h14" stroke-width="4"/>
-  </g>
+  <title id="title">Qaem Print Assistant Q mark</title>
+  <desc id="desc">A minimal, geometric Q formed by a circular stroke and a short paper-like tail.</desc>
+  <circle cx="56" cy="56" r="37" fill="none" stroke="#1B3858" stroke-width="11"/>
+  <path d="M82 82 L108 108" fill="none" stroke="#1686B8" stroke-width="11" stroke-linecap="round"/>
 </svg>

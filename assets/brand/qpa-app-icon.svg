@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
   <title id="title">Qaem Print Assistant app icon</title>
-  <desc id="desc">A clean Q-shaped print mark on a deep blue rounded square.</desc>
+  <desc id="desc">A simple white Q symbol with a restrained cyan tail on a deep blue rounded square.</desc>
   <rect x="8" y="8" width="240" height="240" rx="52" fill="#173451"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M176 161a78 78 0 1 1 12-50" stroke="#F7FAFC" stroke-width="18"/>
-    <path d="M143 137l48 48 25-25" stroke="#59B8E5" stroke-width="16"/>
-    <path d="M83 76h55v69H83z" stroke="#F7FAFC" stroke-width="9"/>
-    <path d="M96 98h29M96 119h29" stroke="#F7FAFC" stroke-width="7"/>
-  </g>
+  <circle cx="112" cy="112" r="76" fill="none" stroke="#F7FAFC" stroke-width="21"/>
+  <path d="M166 166 L218 218" fill="none" stroke="#59B8E5" stroke-width="20" stroke-linecap="round"/>
 </svg>
