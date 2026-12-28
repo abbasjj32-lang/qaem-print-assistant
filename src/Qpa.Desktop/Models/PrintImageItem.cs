@@ -15,7 +15,33 @@ public sealed class PrintImageItem : INotifyPropertyChanged
     private double _contrast = 1.0;
     private double _offsetX;
     private double _offsetY;
-    private readonly Stack<BitmapSource> _undo = new();
+    private sealed record EditState(BitmapSource Image, double Scale, double Brightness, double Contrast, double OffsetX, double OffsetY);
+    private readonly Stack<EditState> _undo = new();
+    private readonly Stack<EditState> _redo = new();
+
+    private EditState Capture() => new(Current, _scale, _brightness, _contrast, _offsetX, _offsetY);
+
+    private void Restore(EditState state)
+    {
+        Current = state.Image;
+        _scale = state.Scale;
+        _brightness = state.Brightness;
+        _contrast = state.Contrast;
+        _offsetX = state.OffsetX;
+        _offsetY = state.OffsetY;
+        Thumbnail = MakeThumbnail(Current);
+        OnPropertyChanged(nameof(Scale));
+        OnPropertyChanged(nameof(Brightness));
+        OnPropertyChanged(nameof(Contrast));
+        OnPropertyChanged(nameof(OffsetX));
+        OnPropertyChanged(nameof(OffsetY));
+    }
+
+    private void SaveUndo()
+    {
+        _undo.Push(Capture());
+        _redo.Clear();
+    }
 
     public PrintImageItem(string path, BitmapSource source)
     {
@@ -97,14 +123,21 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public void SetScale(double value)
     {
-        _scale = Math.Clamp(value, 0.25, 2.0);
+        value = Math.Clamp(value, 0.25, 2.0);
+        if (Math.Abs(_scale - value) < 0.0001) return;
+        SaveUndo();
+        _scale = value;
         OnPropertyChanged(nameof(Scale));
     }
 
     public void SetTone(double brightness, double contrast)
     {
-        _brightness = Math.Clamp(brightness, -100, 100);
-        _contrast = Math.Clamp(contrast, 0.5, 2.0);
+        brightness = Math.Clamp(brightness, -100, 100);
+        contrast = Math.Clamp(contrast, 0.5, 2.0);
+        if (Math.Abs(_brightness - brightness) < 0.0001 && Math.Abs(_contrast - contrast) < 0.0001) return;
+        SaveUndo();
+        _brightness = brightness;
+        _contrast = contrast;
         _toneAdjusted = null;
         _grayscaleCurrent = null;
         OnPropertyChanged(nameof(Brightness));
@@ -116,6 +149,8 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public void SetPlacementOffset(double x, double y)
     {
+        if (Math.Abs(_offsetX - x) < 0.0001 && Math.Abs(_offsetY - y) < 0.0001) return;
+        SaveUndo();
         _offsetX = x;
         _offsetY = y;
         OnPropertyChanged(nameof(OffsetX));
@@ -124,7 +159,7 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public void Apply(BitmapSource image)
     {
-        _undo.Push(Current);
+        SaveUndo();
         Current = image;
         Thumbnail = MakeThumbnail(image);
     }
@@ -132,9 +167,23 @@ public sealed class PrintImageItem : INotifyPropertyChanged
     public bool Undo()
     {
         if (_undo.Count == 0) return false;
-        Current = _undo.Pop();
-        Thumbnail = MakeThumbnail(Current);
+        _redo.Push(Capture());
+        Restore(_undo.Pop());
         return true;
+    }
+
+    public bool Redo()
+    {
+        if (_redo.Count == 0) return false;
+        _undo.Push(Capture());
+        Restore(_redo.Pop());
+        return true;
+    }
+
+    public void ResetAll()
+    {
+        SaveUndo();
+        Restore(new EditState(Original, 1.0, 0, 1.0, 0, 0));
     }
 
     private static BitmapSource MakeThumbnail(BitmapSource source)
