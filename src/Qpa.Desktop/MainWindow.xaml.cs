@@ -96,7 +96,7 @@ public partial class MainWindow : Window
         UpdateCounts();
         RenderPreview();
         if (added > 0)
-            StatusText.Text = $"Added {added} image(s). Ready to preview or print.";
+            StatusText.Text = $"Added {added} image(s). Drag images on the page to position them, then print or save as PDF.";
     }
 
     private static BitmapSource DecodeImage(string path)
@@ -303,12 +303,22 @@ public partial class MainWindow : Window
 
     private int GetPageCount() => _images.Count == 0 ? 0 : (int)Math.Ceiling((double)_images.Count / ImagesPerPage);
 
-    private (double Width, double Height) GetPaperSize() => PaperCombo.SelectedIndex switch
+    private (double Width, double Height) GetPaperSize()
     {
-        1 => (559, 794),
-        2 => (816, 1056),
-        _ => (794, 1123)
-    };
+        var size = PaperCombo.SelectedIndex switch
+        {
+            1 => (Width: 559.0, Height: 794.0),
+            2 => (Width: 816.0, Height: 1056.0),
+            _ => (Width: 794.0, Height: 1123.0)
+        };
+
+        // For a single image per page, follow the first image's orientation.
+        if (ImagesPerPage == 1 && _images.Count > 0 &&
+            _images[0].Current.PixelWidth > _images[0].Current.PixelHeight)
+            return (size.Height, size.Width);
+
+        return (size.Width, size.Height);
+    }
 
     private void UpdateCounts()
     {
@@ -474,7 +484,7 @@ public partial class MainWindow : Window
             dialog.PrintTicket = new PrintTicket
             {
                 PageMediaSize = new PageMediaSize(pageSize.Width, pageSize.Height),
-                PageOrientation = PageOrientation.Portrait
+                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait
             };
 
             if (dialog.ShowDialog() != true) return;
