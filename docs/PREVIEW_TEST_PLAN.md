@@ -10,7 +10,8 @@ non-critical Windows 10/11 x64 computer first.
 - Restore selected images to their imported originals.
 - Compact Print, Image, Scan and Text tabs instead of one long print-settings scroll panel.
 - Page Fill and Fit modes, explicit paper orientation, and larger page coverage.
-- Direct resize grip on the selected document in the page preview.
+- Direct resize and rotate handles on the selected document in the page preview.
+- Local-contrast text enhancement that preserves document colours.
 - OpenCV document boundary detection and perspective correction (automatic four-corner detection).
 - Selecting an item in the document list navigates the preview to the page containing it.
 
@@ -38,6 +39,7 @@ non-critical Windows 10/11 x64 computer first.
 - [ ] Select **Fill page** and verify the image covers the printable area while cropping overflow.
 - [ ] Select **Fit entire document** and verify the full image remains visible.
 - [ ] Change image scale with the slider and with the on-page resize grip.
+- [ ] Use the on-page rotate handle and confirm the rotation is recorded as one undoable edit.
 - [ ] Move an image on the page and compare preview, PDF, and physical print.
 - [ ] Import several images, click an image far down the left list, and verify preview navigates to its page and selects it.
 - [ ] Test 1/2/4/6/9 images per page and verify page count/order.
@@ -48,7 +50,7 @@ non-critical Windows 10/11 x64 computer first.
 - [ ] Verify the four page boundaries are detected and perspective is corrected.
 - [ ] Test a rotated or skewed page and compare legibility before/after.
 - [ ] Test a page with no clear boundary; verify QPA explains that detection failed rather than applying a destructive crop.
-- [ ] Compare Auto Levels, adaptive document B&W, Auto-trim, contrast, grayscale, and smart document correction.
+- [ ] Compare Auto Levels, adaptive document B&W, Auto-trim, contrast, grayscale, smart document correction, and local-contrast text enhancement.
 - [ ] Confirm every correction can be undone and the source file on disk remains unchanged.
 - [ ] Check that thin text, handwriting, diagrams, and coloured marks are not unintentionally removed.
 
