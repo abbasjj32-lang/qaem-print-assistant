@@ -75,9 +75,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           choco install innosetup --yes --no-progress
           $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
-          $compiler = Get-ChildItem -Path $programFilesX86 -Filter ISCC.exe -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $compiler) { throw 'Inno Setup compiler was not found under Program Files (x86).' }
-          & $compiler.FullName '/DAppVersion=0.1.0-preview' 'installer/QPA.iss'
+          $candidates = @(
+            (Join-Path $programFilesX86 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          )
+          $compilerPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $compilerPath) { throw "ISCC.exe was not found. Checked: $($candidates -join '; ')" }
+          & $compilerPath '/DAppVersion=0.1.0-preview' 'installer/QPA.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           Copy-Item 'installer/Output/QPA-Setup-0.1.0-preview-win-x64.exe' 'artifacts/QPA-Setup-win-x64.exe' -Force
 
