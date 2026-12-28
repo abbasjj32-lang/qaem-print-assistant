@@ -1,0 +1,59 @@
+# QPA 0.1.0 Preview — Test Plan
+
+This is a hands-on test plan for the first Windows preview. It is not a production
+certification checklist. Test on a non-critical Windows 10/11 x64 computer first.
+
+## Included in this preview
+- Native WPF desktop shell with a compact print-dialog layout.
+- Add multiple local JPG/JPEG, PNG, BMP, TIFF, and GIF images.
+- File Explorer context menu entry: Print with Qaem Print Assistant.
+- One, two, four, six, or nine images per page.
+- A4, A5, and Letter page choices.
+- Grayscale default and optional colour output.
+- Rotate 90 degrees, auto-trim uniform dark/light borders, basic contrast adjustment.
+- Apply adjustments to all images or selected images; Undo per image.
+- Physical printing and Windows Microsoft Print to PDF route.
+
+## Not included yet
+- Online 16-digit activation and private licence administration service.
+- Signed publisher certificate and production SmartScreen reputation.
+- AI crease repair, object removal, advanced perspective restoration, and AI upscaling.
+- Free-form drag placement, image text overlays, custom template editor/importer.
+- Full per-printer advanced media/colour controls and measured ink-consumption estimates.
+- Global replacement of Ctrl+P in unrelated applications.
+
+## Installation tests
+- [ ] Install on a clean Windows 10 x64 machine.
+- [ ] Install on a clean Windows 11 x64 machine.
+- [ ] Confirm application appears in Start Menu.
+- [ ] Confirm optional desktop shortcut.
+- [ ] Confirm image right-click command appears.
+- [ ] Confirm selecting multiple images opens QPA with the selected batch.
+- [ ] Upgrade over the same preview without losing settings/templates.
+- [ ] Uninstall and confirm the QPA right-click entry is removed.
+- [ ] Confirm user image files were not moved or modified.
+
+## Printing tests
+- [ ] Open a single JPEG and verify preview.
+- [ ] Open a mixed batch of JPG/PNG/BMP/TIFF images.
+- [ ] Test 1/2/4/6/9 images per page.
+- [ ] Test A4, A5, and Letter selections.
+- [ ] Test grayscale output and colour output.
+- [ ] Print to a physical printer and compare page layout to preview.
+- [ ] Save through Microsoft Print to PDF and confirm the resulting page size/order.
+- [ ] Test portrait and landscape source images.
+- [ ] Test a very large image and a small/low-resolution image.
+- [ ] Test filenames containing spaces and non-English characters.
+
+## Image correction tests
+- [ ] Rotate one selected image.
+- [ ] Select All images and rotate the batch.
+- [ ] Apply Auto-trim to an image with a dark uniform border.
+- [ ] Confirm Auto-trim leaves images without a detectable border unchanged.
+- [ ] Apply contrast to selected images.
+- [ ] Undo changes and confirm the previous preview is restored.
+- [ ] Verify the original source files are unchanged.
+
+## Report results
+Send the QPA version, Windows edition/build, printer model/driver, the test step, and
+what happened to **abbasjj@ymail.com**. Do not send private images or licence codes.
