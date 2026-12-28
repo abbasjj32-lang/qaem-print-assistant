@@ -71,3 +71,12 @@ non-critical Windows 10/11 x64 computer first.
 
 Report the QPA version, Windows edition/build, printer model/driver, test step, and result to
 **abbasjj@ymail.com**. Do not send private images or licence codes.
+
+
+## QPA smart editor follow-up (PR #4 / issue #3)
+- [ ] Verify Ctrl+Z and Ctrl+Y for crop, rotation, filters, scale, tone and image placement.
+- [ ] Verify reset-all-edits restores the selected image to its imported original and can itself be undone.
+- [ ] Verify dragging an image on the canvas is recorded as one undo step, not one step per pointer movement.
+- [ ] Verify undo/redo affects only the intended selected image(s).
+- [ ] Verify keyboard shortcuts do not interfere with ordinary text entry in text fields.
+- [ ] Do not treat this partial history update as completion of smart edge detection, perspective correction, page fill/fit, or compact print setup; those remain tracked in issue #3.
