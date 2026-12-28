@@ -32,7 +32,12 @@ build and context-menu configuration.
 - Enter text under Text overlay, choose a size, then choose Add / Update text.
 - Drag the text overlay on the page to position it. Clear removes the overlay.
 
-## Supported input formats\nQPA currently imports JPG/JPEG, PNG, BMP, TIFF, and GIF images. PDF and Word/Office document rendering is not yet supported; if a document is passed to the app, QPA reports that limitation rather than silently treating it as an image.\n\n## Create a multi-sheet poster\n- Select an image in the image list, then choose **Poster / Tiling**.\n- Enter the final poster width and height in centimetres.\n- Choose A4, A3, or Letter and the sheet orientation.\n- Set the overlap in millimetres so adjacent sheets can be aligned and joined.\n- Review the full-poster grid and the selected sheet preview.\n- Choose **Print poster…** and select a printer. You can also select Microsoft Print to PDF in the Windows printer dialog.\n\nThe poster is divided into sequential rows and columns. Each sheet includes a row/column label and registration marks. The printable content area uses a fixed safe margin; the printer driver may impose additional non-printable margins.\n\n## Print or create a PDF
+## Supported input formats
+
+QPA currently imports JPG/JPEG, PNG, BMP, TIFF, and GIF images. PDF and Word/Office document rendering is not yet supported; if a document is passed to the app, QPA reports that limitation rather than silently treating it as an image.
+
+## Create a multi-sheet poster
+- Select an image in the image list, then choose **Poster / Tiling**.\n- Enter the final poster width and height in centimetres.\n- Choose A4, A3, or Letter and the sheet orientation.\n- Set the overlap in millimetres so adjacent sheets can be aligned and joined.\n- Review the full-poster grid and the selected sheet preview.\n- Choose **Print poster…** and select a printer. You can also select Microsoft Print to PDF in the Windows printer dialog.\n\nThe poster is divided into sequential rows and columns. Each sheet includes a row/column label and registration marks. The printable content area uses a fixed safe margin; the printer driver may impose additional non-printable margins.\n\n## Print or create a PDF
 - Select **Print** to open the Windows printer dialog and select the physical printer.
 - Select **Save as PDF** to target the Windows **Microsoft Print to PDF** queue.
   Follow the Windows save prompt to choose the PDF path.
@@ -42,7 +47,7 @@ This is an early, unsigned x64 preview for hands-on testing. It does not yet inc
 - online 16-digit activation or a production licence service;
 - a publisher code-signing certificate or established SmartScreen reputation;
 - AI crease repair, object removal, or advanced AI upscaling;
-- a full manual crop/resize editor, user template editor, or per-printer advanced controls;
+- freeform crop/resize handles, a user template editor, or full per-printer advanced controls;
 - native replacement of every application's Ctrl+P dialog.
 
 Auto-trim is a simple heuristic for uniform dark/light borders, not a document-restoration
