@@ -1,5 +1,7 @@
 # QPA 0.2.0 Preview — Test Plan
 
+Build package version: `0.2.0-preview` (Windows x64).
+
 This is a hands-on Windows preview test plan, not a production certification. Test on a
 non-critical Windows 10/11 x64 computer first.
 
