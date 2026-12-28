@@ -5,7 +5,7 @@
 
 Qaem Print Assistant (QPA) is a planned commercial desktop utility for Windows 10 and Windows 11. It is designed to make everyday image printing fast and predictable through a compact, live-preview dialog that feels at home in Windows.
 
-> **Project status:** Product foundation and brand assets are being prepared. The first installable application, print integration, image-processing engine, activation service, and signed installer are not yet released. No download on this repository should be treated as a production installer.
+> **Project status:** An installable Windows x64 preview is available. Preview 0.2.0 includes Explorer image import, multi-image sheets, per-image sizing, manual brightness/contrast, crop, rotation, poster tiling, and print/PDF output. It is not yet a production or commercial release; licensing, code signing, advanced restoration, and physical-printer validation remain outstanding.
 
 ## Product at a glance
 
@@ -105,4 +105,4 @@ The latest Windows x64 preview installer, portable package, and SHA-256 checksum
 
 ## Current release state
 
-The repository now contains the first WPF preview implementation. The Windows CI workflow builds a self-contained x64 preview and a branded installer; use the **QPA Preview Build** workflow with `workflow_dispatch` from the `main` branch to produce the current build. Preview builds are for user testing only. Online activation, publisher code signing, advanced AI restoration/upscaling, and a full template editor are not part of this preview. Basic free placement by dragging and draggable text overlays are included. A production release requires Windows/printer testing, a live licensing service, code signing, privacy/EULA review, and installer verification.
+The repository contains an installable WPF preview. The current 0.2.0 preview supports JPG/JPEG, PNG, BMP, TIFF, and GIF imports; Explorer context-menu launch; multi-image pages; draggable per-image placement; 25–200% per-image scaling; manual brightness/contrast; crop and rotation; poster tiling; printer selection; and PDF/physical print output. PDF/Office document rendering is not included. Preview builds are for user testing only. Online activation, publisher code signing, advanced AI restoration/upscaling, and a full template editor are not part of this preview. A production release requires Windows/printer testing, a live licensing service, code signing, privacy/EULA review, and installer verification.
