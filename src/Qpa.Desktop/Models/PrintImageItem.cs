@@ -8,6 +8,8 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 {
     private BitmapSource _current;
     private BitmapSource _thumbnail;
+    private double _offsetX;
+    private double _offsetY;
     private readonly Stack<BitmapSource> _undo = new();
 
     public PrintImageItem(string path, BitmapSource source)
@@ -36,6 +38,17 @@ public sealed class PrintImageItem : INotifyPropertyChanged
     }
 
     public string Dimensions => $"{Current.PixelWidth} × {Current.PixelHeight}";
+
+    public double OffsetX => _offsetX;
+    public double OffsetY => _offsetY;
+
+    public void SetPlacementOffset(double x, double y)
+    {
+        _offsetX = x;
+        _offsetY = y;
+        OnPropertyChanged(nameof(OffsetX));
+        OnPropertyChanged(nameof(OffsetY));
+    }
 
     public void Apply(BitmapSource image)
     {
