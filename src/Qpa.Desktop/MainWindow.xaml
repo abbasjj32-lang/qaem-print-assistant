@@ -52,6 +52,17 @@
      <TextBlock Text="Apply edits to" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
      <ComboBox x:Name="ApplyScopeCombo" SelectedIndex="0"><ComboBoxItem Content="All images"/><ComboBoxItem Content="Selected images"/></ComboBox>
      <Border Height="1" Background="#E7ECF0" Margin="0,5,0,11"/>
+     <TextBlock Text="Text overlay" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
+     <TextBox x:Name="OverlayTextBox" Height="32" Padding="7,5" Margin="0,0,0,4"
+              ToolTip="Enter text to place on the printed page"/>
+     <ComboBox x:Name="OverlaySizeCombo" SelectedIndex="2">
+      <ComboBoxItem Content="16 pt"/><ComboBoxItem Content="20 pt"/><ComboBoxItem Content="24 pt"/><ComboBoxItem Content="32 pt"/>
+     </ComboBox>
+     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+      <Button Style="{StaticResource QpaButton}" Click="AddText_Click" Content="Add / Update text"/>
+      <Button Style="{StaticResource QpaButton}" Click="ClearText_Click" Content="Clear"/>
+     </StackPanel>
+     <Border Height="1" Background="#E7ECF0" Margin="0,0,0,10"/>
      <TextBlock Text="Quick corrections" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
      <Button Style="{StaticResource QpaButton}" Click="Rotate_Click" HorizontalContentAlignment="Left" Content="↻  Rotate 90°"/>
      <Button Style="{StaticResource QpaButton}" Click="AutoTrim_Click" HorizontalContentAlignment="Left" Content="▣  Auto-trim borders" ToolTip="Trim uniform dark or light borders"/>
