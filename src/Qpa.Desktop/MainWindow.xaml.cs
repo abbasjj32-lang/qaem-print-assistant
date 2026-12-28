@@ -5,6 +5,7 @@ using System.IO;
 using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -737,8 +738,8 @@ public partial class MainWindow : Window
         }
 
         _pageIndex = Math.Clamp(_pageIndex, 0, totalPages - 1);
-        var margin = 42.0;
-        var gap = 16.0;
+        var margin = 24.0;
+        var gap = 14.0;
         var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
         var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
         var contentWidth = size.Width - margin * 2;
@@ -765,6 +766,14 @@ public partial class MainWindow : Window
 
             var scaledCellWidth = cellWidth * item.Scale;
             var scaledCellHeight = cellHeight * item.Scale;
+            var imageContent = new Grid();
+            imageContent.Children.Add(new Image
+            {
+                Source = GetOutputBitmap(item),
+                Stretch = GetImageStretch(),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch
+            });
             var cell = new Border
             {
                 Tag = item,
@@ -775,14 +784,44 @@ public partial class MainWindow : Window
                 BorderThickness = new Thickness(0.4),
                 Padding = new Thickness(0),
                 ClipToBounds = true,
-                Child = new Image
-                {
-                    Source = GetOutputBitmap(item),
-                    Stretch = GetImageStretch(),
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    VerticalAlignment = VerticalAlignment.Stretch
-                }
+                Child = imageContent
             };
+
+            // Only the active document shows a resize grip, keeping the canvas clean.
+            if (ReferenceEquals(ImagesList.SelectedItem, item))
+            {
+                var resizeGrip = new Thumb
+                {
+                    Width = 16,
+                    Height = 16,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Cursor = Cursors.SizeNWSE,
+                    Background = new SolidColorBrush(Color.FromRgb(30, 112, 166)),
+                    Opacity = 0.9,
+                    ToolTip = "Drag to resize this document on the paper"
+                };
+                resizeGrip.DragStarted += (_, _) => item.BeginTransformChange();
+                resizeGrip.DragDelta += (_, args) =>
+                {
+                    var horizontalRatio = args.HorizontalChange / Math.Max(1, cellWidth);
+                    var verticalRatio = args.VerticalChange / Math.Max(1, cellHeight);
+                    var delta = Math.Abs(horizontalRatio) >= Math.Abs(verticalRatio)
+                        ? horizontalRatio : verticalRatio;
+                    item.SetScaleDuringTransform(item.Scale + delta);
+                    cell.Width = cellWidth * item.Scale;
+                    cell.Height = cellHeight * item.Scale;
+                    Canvas.SetLeft(cell, baseLeft + (cellWidth - cell.Width) / 2 + item.OffsetX);
+                    Canvas.SetTop(cell, baseTop + (cellHeight - cell.Height) / 2 + item.OffsetY);
+                };
+                resizeGrip.DragCompleted += (_, _) =>
+                {
+                    SyncImageControls();
+                    StatusText.Text = "Image resized on the page. Use Ctrl+Z to undo.";
+                };
+                imageContent.Children.Add(resizeGrip);
+            }
+
             cell.PreviewMouseLeftButtonDown += ImageCell_MouseDown;
             cell.PreviewMouseMove += ImageCell_MouseMove;
             cell.PreviewMouseLeftButtonUp += ImageCell_MouseUp;
@@ -1000,8 +1039,8 @@ public partial class MainWindow : Window
     {
         var document = new FixedDocument();
         document.DocumentPaginator.PageSize = new Size(pageWidth, pageHeight);
-        var margin = 42.0;
-        var gap = 16.0;
+        var margin = 24.0;
+        var gap = 14.0;
         var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
         var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
         var contentWidth = pageWidth - margin * 2;
