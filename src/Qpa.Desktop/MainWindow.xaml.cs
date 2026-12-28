@@ -42,8 +42,34 @@ public partial class MainWindow : Window
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        PopulatePrinters();
         await LoadFilesAsync(Environment.GetCommandLineArgs().Skip(1));
         RenderPreview();
+    }
+
+    private void PopulatePrinters()
+    {
+        try
+        {
+            PrinterCombo.Items.Clear();
+            foreach (var queue in new LocalPrintServer().GetPrintQueues())
+            {
+                try
+                {
+                    queue.Refresh();
+                    PrinterCombo.Items.Add(new ComboBoxItem { Content = queue.Name, Tag = queue });
+                }
+                catch { /* Skip printers that are unavailable to this Windows account. */ }
+            }
+            if (PrinterCombo.Items.Count > 0)
+                PrinterCombo.SelectedIndex = 0;
+            else
+                StatusText.Text = "No printers were found. Connect a printer or use Microsoft Print to PDF.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Printer discovery failed: {ex.Message}";
+        }
     }
 
     private async void AddImages_Click(object sender, RoutedEventArgs e)
@@ -645,6 +671,9 @@ public partial class MainWindow : Window
         try
         {
             var dialog = new PrintDialog();
+            if (PrinterCombo.SelectedItem is ComboBoxItem selectedPrinter && selectedPrinter.Tag is PrintQueue selectedQueue)
+                dialog.PrintQueue = selectedQueue;
+
             if (saveAsPdf)
             {
                 var pdfQueue = new LocalPrintServer().GetPrintQueues()
@@ -659,11 +688,21 @@ public partial class MainWindow : Window
             }
 
             var pageSize = GetPaperSize();
-            dialog.PrintTicket = new PrintTicket
+            var copies = int.TryParse(CopiesBox.Text, out var requestedCopies) ? Math.Clamp(requestedCopies, 1, 99) : 1;
+            var ticket = new PrintTicket
             {
                 PageMediaSize = new PageMediaSize(pageSize.Width, pageSize.Height),
-                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait
+                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait,
+                CopyCount = copies
             };
+            ticket.Duplexing = DuplexCombo.SelectedIndex switch
+            {
+                1 => Duplexing.OneSided,
+                2 => Duplexing.TwoSidedLongEdge,
+                3 => Duplexing.TwoSidedShortEdge,
+                _ => Duplexing.Unknown
+            };
+            dialog.PrintTicket = ticket;
 
             if (dialog.ShowDialog() != true) return;
 
