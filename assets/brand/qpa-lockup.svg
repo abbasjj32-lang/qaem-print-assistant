@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 132" role="img" aria-labelledby="title desc">
+  <title id="title">Qaem Print Assistant Q.s wordmark</title>
+  <desc id="desc">Minimal Q symbol followed by the Q.s wordmark and Print Assistant descriptor.</desc>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="58" cy="58" r="38" stroke="#1B3858" stroke-width="11"/>
+    <path d="M84 84 L109 109" stroke="#1686B8" stroke-width="11"/>
+  </g>
+  <text x="142" y="82" fill="#1B3858" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="600" letter-spacing="-3">Q.s</text>
+  <text x="148" y="112" fill="#5B6E80" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="600" letter-spacing="3.6">PRINT ASSISTANT</text>
+</svg>
