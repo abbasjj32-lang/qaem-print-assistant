@@ -1,4 +1,4 @@
-# QPA 0.2.0 Preview — Quick Start
+# QPA 0.3.0 Preview — Quick Start
 
 ## Install
 1. Download **QPA-Setup-win-x64.exe** from the latest preview release.
@@ -66,3 +66,13 @@ AI. Always inspect the preview before printing important material.
 Open **Settings → Apps → Installed apps**, select **Qaem Print Assistant**, and uninstall.
 The installer removes its per-user File Explorer command. Your original images are never
 modified by the preview.
+
+
+## 0.3.0 smart document workspace
+- Use the **Print**, **Image**, **Scan**, and **Text** tabs to keep the common tasks grouped without a long settings panel.
+- **Fill page** covers the printable area; **Fit entire document** preserves all document edges.
+- Choose paper orientation separately from rotating the selected image.
+- Drag the lower-right grip on the selected document to resize it directly on the preview.
+- Select an item in the left list to navigate to its sheet.
+- Use **Auto detect & straighten** to detect the document's four corners and correct perspective.
+- Use Ctrl+Z to undo, Ctrl+Y or Ctrl+Shift+Z to redo, Ctrl+O to add images, Ctrl+P to print, Ctrl+0 to fit the preview, and Ctrl+R to rotate.
