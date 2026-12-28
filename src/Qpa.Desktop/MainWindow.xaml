@@ -85,6 +85,8 @@
      <Button Style="{StaticResource QpaButton}" Click="Rotate_Click" HorizontalContentAlignment="Left" Content="↻  Rotate 90°"/>
      <Button Style="{StaticResource QpaButton}" Click="AutoTrim_Click" HorizontalContentAlignment="Left" Content="▣  Auto-trim borders" ToolTip="Trim uniform dark or light borders"/>
      <Button Style="{StaticResource QpaButton}" Click="Contrast_Click" HorizontalContentAlignment="Left" Content="◐  Improve contrast"/>
+     <Button Style="{StaticResource QpaButton}" Click="AutoLevels_Click" HorizontalContentAlignment="Left" Content="Auto levels" ToolTip="Stretch tonal range using image luminance percentiles"/>
+     <Button Style="{StaticResource QpaButton}" Click="DocumentBinarize_Click" HorizontalContentAlignment="Left" Content="Document B&amp;W" ToolTip="Adaptive black and white processing for scanned pages and text"/>
      <Button Style="{StaticResource QpaButton}" Click="Grayscale_Click" HorizontalContentAlignment="Left" Content="◑  Convert to grayscale"/>
      <Button Style="{StaticResource QpaButton}" Click="Undo_Click" HorizontalContentAlignment="Left" Content="↶  Undo adjustment"/>
      <Border Height="1" Background="#E7ECF0" Margin="0,10,0,10"/>
