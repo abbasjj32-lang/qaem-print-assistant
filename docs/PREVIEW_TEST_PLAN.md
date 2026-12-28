@@ -4,6 +4,10 @@ This is a hands-on test plan for the first Windows preview. It is not a producti
 certification checklist. Test on a non-critical Windows 10/11 x64 computer first.
 
 ## Added in the QPA 0.2 feature preview
+- Per-image scale control (25–200%) with matching preview and print geometry.
+- Manual per-image brightness and contrast sliders with reset and non-destructive adjustment.
+- Explorer multi-select launch registration for image files; selected images load as a batch.
+- Two images per sheet mode for printing a pair of imported images on one page.
 - Poster / Tiling multi-sheet poster output.
 - Interactive crop, independent selected-image rotation, and preview zoom controls.
 - Printer selection, copies, and duplex preferences.
@@ -36,6 +40,8 @@ certification checklist. Test on a non-critical Windows 10/11 x64 computer first
 - [ ] Confirm optional desktop shortcut.
 - [ ] Confirm image right-click command appears.
 - [ ] Confirm selecting multiple images opens QPA with the selected batch.
+- [ ] Test both the image-specific and generic “Print with Qaem Print Assistant” context-menu entries.
+- [ ] Confirm paths with spaces and non-English characters are all imported from a multi-selection.
 - [ ] Upgrade over the same preview without losing settings/templates.
 - [ ] Uninstall and confirm the QPA right-click entry is removed.
 - [ ] Confirm user image files were not moved or modified.
@@ -44,6 +50,7 @@ certification checklist. Test on a non-critical Windows 10/11 x64 computer first
 - [ ] Open a single JPEG and verify preview.
 - [ ] Open a mixed batch of JPG/PNG/BMP/TIFF images.
 - [ ] Test 1/2/4/6/9 images per page.
+- [ ] Import exactly two images, choose “2 per sheet (stacked)”, and verify both appear on the same printed page.
 - [ ] Test A4, A5, and Letter selections.
 - [ ] Test grayscale output and colour output.
 - [ ] Print to a physical printer and compare page layout to preview.
@@ -75,6 +82,10 @@ certification checklist. Test on a non-critical Windows 10/11 x64 computer first
 - [ ] Apply Auto-trim to an image with a dark uniform border.
 - [ ] Confirm Auto-trim leaves images without a detectable border unchanged.
 - [ ] Apply contrast to selected images.
+- [ ] Adjust brightness from minimum to maximum and confirm the preview changes immediately.
+- [ ] Adjust contrast from minimum to maximum and confirm the preview changes immediately.
+- [ ] Resize a single image from 25% to 200%; confirm other images remain unchanged and PDF/print match the preview.
+- [ ] Select multiple images and confirm size/tone sliders apply to each selected image.
 - [ ] Undo changes and confirm the previous preview is restored.
 - [ ] Verify the original source files are unchanged.
 
