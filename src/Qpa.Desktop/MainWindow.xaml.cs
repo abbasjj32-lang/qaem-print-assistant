@@ -17,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<PrintImageItem> _images = new();
     private int _pageIndex;
+    private double _previewZoom = 1.0;
     private Border? _dragElement;
     private PrintImageItem? _dragItem;
     private Point _dragStart;
@@ -563,6 +564,55 @@ public partial class MainWindow : Window
             _dragItem = null;
             StatusText.Text = "Image placement saved for this print job.";
         }
+    }
+
+    private void Crop_Click(object sender, RoutedEventArgs e)
+    {
+        if (ImagesList.SelectedItem is not PrintImageItem item)
+        {
+            MessageBox.Show(this, "Select one image to crop.", "Crop image", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new CropImageWindow(item.Current) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.CroppedImage is not null)
+        {
+            item.Apply(dialog.CroppedImage);
+            RenderPreview();
+            StatusText.Text = $"Crop applied to {item.Name}. The original file is unchanged.";
+        }
+    }
+
+    private async void RotateSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = ImagesList.SelectedItems.Cast<PrintImageItem>().ToList();
+        if (selected.Count == 0 && ImagesList.SelectedItem is PrintImageItem current)
+            selected.Add(current);
+        if (selected.Count == 0)
+        {
+            MessageBox.Show(this, "Select one or more images first.", "Rotate images", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        foreach (var item in selected)
+        {
+            var rotated = await Task.Run(() => Rotate(item.Current, 90));
+            item.Apply(rotated);
+        }
+        RenderPreview();
+        StatusText.Text = $"Rotated {selected.Count} selected image(s) independently.";
+    }
+
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetPreviewZoom(_previewZoom + 0.15);
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetPreviewZoom(_previewZoom - 0.15);
+    private void ZoomFit_Click(object sender, RoutedEventArgs e) => SetPreviewZoom(1.0);
+
+    private void SetPreviewZoom(double zoom)
+    {
+        _previewZoom = Math.Clamp(zoom, 0.5, 2.5);
+        PageViewbox.MaxWidth = 520 * _previewZoom;
+        PageViewbox.MaxHeight = 650 * _previewZoom;
+        StatusText.Text = _previewZoom == 1.0 ? "Preview fitted to available space." : $"Preview zoom: {_previewZoom:P0}.";
     }
 
     private void Poster_Click(object sender, RoutedEventArgs e)
