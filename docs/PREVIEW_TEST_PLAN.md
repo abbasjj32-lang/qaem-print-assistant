@@ -42,7 +42,7 @@ certification checklist. Test on a non-critical Windows 10/11 x64 computer first
 - [ ] Print to a physical printer and compare page layout to preview.
 - [ ] Save through Microsoft Print to PDF and confirm the resulting page size/order.
 - [ ] Test portrait and landscape source images.
-- [ ] Test a very large image and a small/low-resolution image.
+- [ ] Drag an image around the page and confirm the same placement is printed and saved to PDF.\n- [ ] Add text, change its size, drag it, and confirm the overlay appears in the preview and output.\n- [ ] Test a very large image and a small/low-resolution image.
 - [ ] Test filenames containing spaces and non-English characters.
 
 ## Image correction tests
