@@ -100,6 +100,16 @@ public partial class MainWindow : Window
                 if (!File.Exists(path) || _images.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)))
                     continue;
 
+                var extension = Path.GetExtension(path).ToLowerInvariant();
+                var supported = extension is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".tif" or ".tiff" or ".gif";
+                if (!supported)
+                {
+                    StatusText.Text = extension is ".pdf" or ".doc" or ".docx" or ".rtf"
+                        ? $"Received {Path.GetFileName(path)}, but PDF/Office document rendering is not implemented yet. Add an image file instead."
+                        : $"Unsupported file type: {extension}. QPA currently imports JPG, PNG, BMP, TIFF, and GIF.";
+                    continue;
+                }
+
                 var info = new FileInfo(path);
                 if (info.Length <= 0 || info.Length > 300L * 1024 * 1024)
                 {
