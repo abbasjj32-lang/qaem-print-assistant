@@ -68,7 +68,7 @@
      <TextBlock Text="Output" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
      <ComboBox x:Name="OutputCombo" SelectedIndex="0" SelectionChanged="Options_Changed"><ComboBoxItem Content="Grayscale"/><ComboBoxItem Content="Colour"/></ComboBox>
      <TextBlock Text="Apply edits to" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
-     <ComboBox x:Name="ApplyScopeCombo" SelectedIndex="0"><ComboBoxItem Content="All images"/><ComboBoxItem Content="Selected images"/></ComboBox>
+     <ComboBox x:Name="ApplyScopeCombo" SelectedIndex="1"><ComboBoxItem Content="All images"/><ComboBoxItem Content="Selected images"/></ComboBox>
      <Border Height="1" Background="#E7ECF0" Margin="0,5,0,11"/>
      <TextBlock Text="Text overlay" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
      <TextBox x:Name="OverlayTextBox" Height="32" Padding="7,5" Margin="0,0,0,4"
