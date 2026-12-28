@@ -565,6 +565,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Poster_Click(object sender, RoutedEventArgs e)
+    {
+        var item = ImagesList.SelectedItem as PrintImageItem ?? _images.FirstOrDefault();
+        if (item is null)
+        {
+            MessageBox.Show(this, "Add or select an image first.", "Qaem Print Assistant",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var window = new PosterTilingWindow(item.Current) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false);
 
     private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true);
