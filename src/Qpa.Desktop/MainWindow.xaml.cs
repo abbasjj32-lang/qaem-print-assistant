@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private Point _textDragStart;
     private double _textDragOffsetX;
     private double _textDragOffsetY;
+    private bool _syncingImageControls;
 
     public MainWindow()
     {
@@ -43,7 +44,10 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         PopulatePrinters();
-        await LoadFilesAsync(Environment.GetCommandLineArgs().Skip(1));
+        var startupFiles = Environment.GetCommandLineArgs().Skip(1)
+            .Select(argument => argument.Trim().Trim('"'))
+            .Where(argument => !string.IsNullOrWhiteSpace(argument) && File.Exists(argument));
+        await LoadFilesAsync(startupFiles);
         RenderPreview();
     }
 
@@ -175,6 +179,7 @@ public partial class MainWindow : Window
 
     private void ImagesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        SyncImageControls();
         RenderPreview();
     }
 
@@ -555,7 +560,58 @@ public partial class MainWindow : Window
     }
 
     private BitmapSource GetOutputBitmap(PrintImageItem item) =>
-        OutputCombo.SelectedIndex == 0 ? item.GetGrayscale() : item.Current;
+        item.GetAdjustedImage(grayscale: OutputCombo.SelectedIndex == 0);
+
+    private List<PrintImageItem> GetSelectedImages()
+    {
+        var selected = ImagesList.SelectedItems.Cast<PrintImageItem>().ToList();
+        if (selected.Count == 0 && ImagesList.SelectedItem is PrintImageItem current)
+            selected.Add(current);
+        return selected;
+    }
+
+    private void SyncImageControls()
+    {
+        var item = ImagesList.SelectedItem as PrintImageItem;
+        if (item is null || ImageScaleSlider is null) return;
+        _syncingImageControls = true;
+        ImageScaleSlider.Value = item.Scale * 100;
+        BrightnessSlider.Value = item.Brightness;
+        ContrastSlider.Value = item.Contrast;
+        ImageScaleValueText.Text = $"{item.Scale:P0}";
+        BrightnessValueText.Text = item.Brightness.ToString("0");
+        ContrastValueText.Text = $"{item.Contrast:0.00}×";
+        _syncingImageControls = false;
+    }
+
+    private void ImageScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_syncingImageControls || !IsLoaded) return;
+        foreach (var item in GetSelectedImages()) item.SetScale(ImageScaleSlider.Value / 100.0);
+        ImageScaleValueText.Text = $"{ImageScaleSlider.Value:0}%";
+        RenderPreview();
+    }
+
+    private void ToneSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_syncingImageControls || !IsLoaded) return;
+        foreach (var item in GetSelectedImages()) item.SetTone(BrightnessSlider.Value, ContrastSlider.Value);
+        BrightnessValueText.Text = $"{BrightnessSlider.Value:0}";
+        ContrastValueText.Text = $"{ContrastSlider.Value:0.00}×";
+        RenderPreview();
+    }
+
+    private void ResetImageControls_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in GetSelectedImages())
+        {
+            item.SetScale(1.0);
+            item.SetTone(0, 1.0);
+        }
+        SyncImageControls();
+        RenderPreview();
+        StatusText.Text = "Selected image size, brightness and contrast reset.";
+    }
 
     private void RenderPreview()
     {
@@ -603,12 +659,14 @@ public partial class MainWindow : Window
                 ? margin + (contentHeight - cellHeight) / 2
                 : margin + row * (cellHeight + gap);
 
+            var scaledCellWidth = cellWidth * item.Scale;
+            var scaledCellHeight = cellHeight * item.Scale;
             var cell = new Border
             {
                 Tag = item,
                 Cursor = Cursors.SizeAll,
-                Width = cellWidth,
-                Height = cellHeight,
+                Width = scaledCellWidth,
+                Height = scaledCellHeight,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(232, 237, 241)),
                 BorderThickness = new Thickness(0.7),
                 Padding = new Thickness(7),
@@ -623,8 +681,8 @@ public partial class MainWindow : Window
             cell.PreviewMouseLeftButtonDown += ImageCell_MouseDown;
             cell.PreviewMouseMove += ImageCell_MouseMove;
             cell.PreviewMouseLeftButtonUp += ImageCell_MouseUp;
-            Canvas.SetLeft(cell, baseLeft + item.OffsetX);
-            Canvas.SetTop(cell, baseTop + item.OffsetY);
+            Canvas.SetLeft(cell, baseLeft + (cellWidth - scaledCellWidth) / 2 + item.OffsetX);
+            Canvas.SetTop(cell, baseTop + (cellHeight - scaledCellHeight) / 2 + item.OffsetY);
             PageCanvas.Children.Add(cell);
         }
 
@@ -864,15 +922,17 @@ public partial class MainWindow : Window
                 var baseTop = ImagesPerPage == 1
                     ? margin + (contentHeight - cellHeight) / 2
                     : margin + row * (cellHeight + gap);
+                var scaledCellWidth = cellWidth * item.Scale;
+                var scaledCellHeight = cellHeight * item.Scale;
                 var image = new Image
                 {
                     Source = GetOutputBitmap(item),
                     Stretch = Stretch.Uniform,
-                    Width = cellWidth - 14,
-                    Height = cellHeight - 14
+                    Width = Math.Max(1, scaledCellWidth - 14 * item.Scale),
+                    Height = Math.Max(1, scaledCellHeight - 14 * item.Scale)
                 };
-                FixedPage.SetLeft(image, baseLeft + item.OffsetX + 7);
-                FixedPage.SetTop(image, baseTop + item.OffsetY + 7);
+                FixedPage.SetLeft(image, baseLeft + (cellWidth - scaledCellWidth) / 2 + item.OffsetX + 7 * item.Scale);
+                FixedPage.SetTop(image, baseTop + (cellHeight - scaledCellHeight) / 2 + item.OffsetY + 7 * item.Scale);
                 page.Children.Add(image);
             }
 
