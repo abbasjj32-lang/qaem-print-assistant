@@ -104,6 +104,49 @@ internal static class DocumentCorrection
         return bitmap;
     }
 
+    public static BitmapSource EnhanceTextAndBackground(BitmapSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var width = source.PixelWidth;
+        var height = source.PixelHeight;
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var input = new byte[width * height * 4];
+        converted.CopyPixels(input, width * 4, 0);
+
+        using var bgra = new Mat(height, width, MatType.CV_8UC4);
+        Marshal.Copy(input, 0, bgra.Data, input.Length);
+        using var bgr = new Mat();
+        Cv2.CvtColor(bgra, bgr, ColorConversionCodes.BGRA2BGR);
+        using var lab = new Mat();
+        Cv2.CvtColor(bgr, lab, ColorConversionCodes.BGR2Lab);
+        var channels = Cv2.Split(lab);
+        try
+        {
+            using var clahe = Cv2.CreateCLAHE(2.2, new OpenCvSharp.Size(8, 8));
+            using var localContrast = new Mat();
+            clahe.Apply(channels[0], localContrast);
+
+            // Apply local contrast only to luminance, preserving page colours and highlights.
+            using var enhancedLab = new Mat();
+            Cv2.Merge(new[] { localContrast, channels[1], channels[2] }, enhancedLab);
+            using var enhancedBgr = new Mat();
+            Cv2.CvtColor(enhancedLab, enhancedBgr, ColorConversionCodes.Lab2BGR);
+            using var resultBgra = new Mat();
+            Cv2.CvtColor(enhancedBgr, resultBgra, ColorConversionCodes.BGR2BGRA);
+
+            var output = new byte[width * height * 4];
+            Marshal.Copy(resultBgra.Data, output, 0, output.Length);
+            var result = BitmapSource.Create(width, height, source.DpiX, source.DpiY,
+                PixelFormats.Bgra32, null, output, width * 4);
+            result.Freeze();
+            return result;
+        }
+        finally
+        {
+            foreach (var channel in channels) channel.Dispose();
+        }
+    }
+
     private static OpenCvSharp.Point2f[] OrderCorners(OpenCvSharp.Point[] points)
     {
         var converted = points.Select(p => new OpenCvSharp.Point2f(p.X, p.Y)).ToArray();
