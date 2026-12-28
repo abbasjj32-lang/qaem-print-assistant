@@ -86,9 +86,9 @@ jobs:
           )
           $compilerPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $compilerPath) { throw "ISCC.exe was not found. Checked: $($candidates -join '; ')" }
-          & $compilerPath '/DAppVersion=0.2.0-preview' 'installer/QPA.iss'
+          & $compilerPath '/DAppVersion=0.3.0-preview' 'installer/QPA.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-          Copy-Item 'installer/Output/QPA-Setup-0.2.0-preview-win-x64.exe' 'artifacts/QPA-Setup-win-x64.exe' -Force
+          Copy-Item 'installer/Output/QPA-Setup-0.3.0-preview-win-x64.exe' 'artifacts/QPA-Setup-win-x64.exe' -Force
 
       - name: Generate SHA-256 checksums
         shell: pwsh
@@ -115,7 +115,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: qpa-preview-${{ github.run_number }}
-          name: Qaem Print Assistant 0.2.0 Preview ${{ github.run_number }}
+          name: Qaem Print Assistant 0.3.0 Preview ${{ github.run_number }}
           prerelease: true
           generate_release_notes: true
           files: |
