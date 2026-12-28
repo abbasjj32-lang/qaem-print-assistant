@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Qaem Print Assistant" Width="1000" Height="700" MinWidth="860" MinHeight="580"
  WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}"
- Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" Loaded="Window_Loaded">
+ Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="52"/><RowDefinition Height="*"/><RowDefinition Height="62"/></Grid.RowDefinitions>
   <Border Background="White" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1">
@@ -17,7 +17,8 @@
    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
     <Button Style="{StaticResource QpaButton}" Click="AddImages_Click" ToolTip="Add one or more images" Content="＋  Add images"/>
     <Button Style="{StaticResource QpaButton}" Click="RemoveImage_Click" Content="Remove"/>
-    <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo"/>
+    <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo" ToolTip="Undo (Ctrl+Z)"/>
+    <Button Style="{StaticResource QpaButton}" Click="Redo_Click" Content="Redo" ToolTip="Redo (Ctrl+Y)"/>
     <Button Style="{StaticResource QpaButton}" Click="Poster_Click" Content="Poster / Tiling" ToolTip="Split an image across multiple sheets to make a large poster"/>
     <Button Style="{StaticResource QpaButton}" Click="Crop_Click" Content="Crop" ToolTip="Select and crop the chosen image"/>
     <Button Style="{StaticResource QpaButton}" Click="RotateSelected_Click" Content="Rotate selected" ToolTip="Rotate only the selected images"/>
@@ -77,7 +78,8 @@
      <Slider x:Name="BrightnessSlider" Minimum="-100" Maximum="100" Value="0" TickFrequency="5" ValueChanged="ToneSlider_ValueChanged" Margin="0,0,0,5"/>
      <DockPanel><TextBlock Text="Contrast" FontSize="11" Foreground="{StaticResource MutedBrush}"/><TextBlock x:Name="ContrastValueText" DockPanel.Dock="Right" Text="1.00×" FontSize="11"/></DockPanel>
      <Slider x:Name="ContrastSlider" Minimum="0.5" Maximum="2" Value="1" TickFrequency="0.05" ValueChanged="ToneSlider_ValueChanged" Margin="0,0,0,5"/>
-     <Button Style="{StaticResource QpaButton}" Click="ResetImageControls_Click" HorizontalContentAlignment="Left" Content="Reset size, brightness &amp; contrast"/>
+     <Button Style="{StaticResource QpaButton}" Click="ResetImageControls_Click" HorizontalContentAlignment="Left" Content="Reset size, brightness &amp; contrast" ToolTip="Reset size and tone for the selected image(s)"/>
+     <Button Style="{StaticResource QpaButton}" Click="ResetAllEdits_Click" HorizontalContentAlignment="Left" Content="Reset all edits" ToolTip="Restore selected image(s) to the imported original"/>
      <TextBlock Text="Select one or more images. These controls affect each selected image independently." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
      <Border Height="1" Background="#E7ECF0" Margin="0,5,0,11"/>
      <TextBlock Text="Text overlay" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
