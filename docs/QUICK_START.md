@@ -1,4 +1,4 @@
-# QPA 0.1.0 Preview — Quick Start
+# QPA 0.2.0 Preview — Quick Start
 
 ## Install
 1. Download **QPA-Setup-win-x64.exe** from the latest preview release.
@@ -14,17 +14,20 @@ build and context-menu configuration.
 ## Start a print job
 - Select one or more images in File Explorer and right-click **Print with Qaem Print Assistant**;
   or open QPA and use **Add images**.
+- Explorer selection should open one QPA window with all selected image files already loaded.
 - The application loads images in the background. The window remains responsive.
 - Choose A4, A5, or Letter.
-- Choose 1, 2, 4, 6, or 9 images per page.
+- Choose 1, 2, 4, 6, or 9 images per page. **2 per sheet (stacked)** places two imported images on one page.
 - Grayscale is the default output. Select Colour when needed.
 
 ## Adjust the page
 - Drag an image on the page preview to move it. The same position is used for print/PDF.
+- Select one or more images, then use **Image size** to resize them independently from 25% to 200%.
+- Use **Brightness** and **Contrast** sliders for manual tonal adjustment. Adjustments are non-destructive; use **Reset size, brightness & contrast** to restore defaults.
 - For a single image per page, the first image determines automatic portrait/landscape
   orientation.
 - Select All images or Selected images in Apply edits to.
-- Use Rotate 90°, Auto-trim borders, Improve contrast, or Convert to grayscale.
+- Use Rotate 90°, Auto-trim borders, Auto Levels, Document B&W, or Convert to grayscale.
 - Use Undo adjustment to revert the last image operation.
 - Enter text under Text overlay, choose a size, then choose Add / Update text.
 - Drag the text overlay on the page to position it. Clear removes the overlay.
