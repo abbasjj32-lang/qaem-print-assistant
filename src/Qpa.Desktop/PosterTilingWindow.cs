@@ -112,7 +112,7 @@ public sealed class PosterTilingWindow : Window
 
         var previews = new Grid { Margin = new Thickness(0, 0, 0, 0) };
         previews.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        previews.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) };
+        previews.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         var wholeCard = PreviewCard("Complete poster", _posterPreview);
         previews.Children.Add(wholeCard);
         var tileCard = PreviewCard("Selected printed sheet", _tilePreview);
