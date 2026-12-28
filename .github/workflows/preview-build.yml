@@ -1,0 +1,114 @@
+name: QPA Preview Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64 preview
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Generate the QPA Windows icon from vector design
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Drawing
+          New-Item -ItemType Directory -Force -Path installer | Out-Null
+          $bitmap = New-Object System.Drawing.Bitmap 256, 256
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+          $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+          $path.AddArc(8, 8, 48, 48, 180, 90)
+          $path.AddArc(200, 8, 48, 48, 270, 90)
+          $path.AddArc(200, 200, 48, 48, 0, 90)
+          $path.AddArc(8, 200, 48, 48, 90, 90)
+          $path.CloseFigure()
+          $background = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(23, 52, 81))
+          $whitePen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(247, 250, 252), 18)
+          $accentPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(89, 184, 229), 17)
+          $graphics.FillPath($background, $path)
+          $graphics.DrawEllipse($whitePen, 54, 54, 124, 124)
+          $graphics.DrawLine($accentPen, 155, 155, 211, 211)
+          $handle = $bitmap.GetHicon()
+          $icon = [System.Drawing.Icon]::FromHandle($handle)
+          $stream = [System.IO.File]::Create((Join-Path $PWD 'installer/qpa.ico'))
+          $icon.Save($stream)
+          $stream.Dispose()
+          $icon.Dispose()
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          $path.Dispose()
+          $background.Dispose()
+          $whitePen.Dispose()
+          $accentPen.Dispose()
+
+      - name: Publish self-contained application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet --info
+          dotnet publish src/Qpa.Desktop/Qpa.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ApplicationIcon="$PWD/installer/qpa.ico" -o artifacts/publish
+
+      - name: Create portable package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Compress-Archive -Path artifacts/publish/* -DestinationPath artifacts/QPA-Portable-win-x64.zip -Force
+
+      - name: Build branded installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup --yes --no-progress
+          $compiler = Get-ChildItem "$env:ProgramFiles(x86)\Inno Setup*" -Filter ISCC.exe -Recurse | Select-Object -First 1
+          if (-not $compiler) { throw 'Inno Setup compiler was not found.' }
+          & $compiler.FullName '/DAppVersion=0.1.0-preview' 'installer/QPA.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          Copy-Item 'installer/Output/QPA-Setup-0.1.0-preview-win-x64.exe' 'artifacts/QPA-Setup-win-x64.exe' -Force
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Extension -in '.exe', '.zip' }
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: QPA-Preview-Windows-x64
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub preview release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: qpa-preview-${{ github.run_number }}
+          name: Qaem Print Assistant 0.1.0 Preview ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            artifacts/QPA-Setup-win-x64.exe
+            artifacts/QPA-Portable-win-x64.zip
+            artifacts/SHA256SUMS.txt
