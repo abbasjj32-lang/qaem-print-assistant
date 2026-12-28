@@ -24,6 +24,14 @@ public partial class MainWindow : Window
     private double _dragOffsetY;
     private double _dragOriginLeft;
     private double _dragOriginTop;
+    private string _overlayText = string.Empty;
+    private double _textOffsetX;
+    private double _textOffsetY;
+    private bool _isDraggingText;
+    private TextBlock? _draggingText;
+    private Point _textDragStart;
+    private double _textDragOffsetX;
+    private double _textDragOffsetY;
 
     public MainWindow()
     {
@@ -149,6 +157,77 @@ public partial class MainWindow : Window
         var total = GetPageCount();
         if (_pageIndex + 1 < total) _pageIndex++;
         RenderPreview();
+    }
+
+    private double GetOverlayFontSize() => OverlaySizeCombo.SelectedIndex switch
+    {
+        0 => 16, 1 => 20, 3 => 32, _ => 24
+    };
+
+    private void AddText_Click(object sender, RoutedEventArgs e)
+    {
+        var value = OverlayTextBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            StatusText.Text = "Enter text before adding an overlay.";
+            return;
+        }
+
+        _overlayText = value;
+        _textOffsetX = 0;
+        _textOffsetY = 0;
+        RenderPreview();
+        StatusText.Text = "Text added. Drag it on the page to position it.";
+    }
+
+    private void ClearText_Click(object sender, RoutedEventArgs e)
+    {
+        _overlayText = string.Empty;
+        OverlayTextBox.Clear();
+        _textOffsetX = 0;
+        _textOffsetY = 0;
+        RenderPreview();
+        StatusText.Text = "Text overlay cleared.";
+    }
+
+    private void TextOverlay_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not TextBlock text)
+            return;
+
+        _draggingText = text;
+        _isDraggingText = true;
+        _textDragStart = e.GetPosition(PageCanvas);
+        _textDragOffsetX = _textOffsetX;
+        _textDragOffsetY = _textOffsetY;
+        text.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void TextOverlay_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isDraggingText || _draggingText is null || !_draggingText.IsMouseCaptured)
+            return;
+
+        var current = e.GetPosition(PageCanvas);
+        var deltaX = current.X - _textDragStart.X;
+        var deltaY = current.Y - _textDragStart.Y;
+        var margin = 42.0;
+        var maxX = Math.Max(0, PageCanvas.Width - margin * 2 - _draggingText.ActualWidth);
+        var maxY = Math.Max(0, PageCanvas.Height - margin * 2 - _draggingText.ActualHeight);
+        _textOffsetX = Math.Clamp(_textDragOffsetX + deltaX, 0, maxX);
+        _textOffsetY = Math.Clamp(_textDragOffsetY + deltaY, 0, maxY);
+        Canvas.SetLeft(_draggingText, margin + _textOffsetX);
+        Canvas.SetTop(_draggingText, margin + _textOffsetY);
+        StatusText.Text = "Text position updated for print and PDF.";
+    }
+
+    private void TextOverlay_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_draggingText is not null)
+            _draggingText.ReleaseMouseCapture();
+        _draggingText = null;
+        _isDraggingText = false;
     }
 
     private void Rotate_Click(object sender, RoutedEventArgs e) =>
@@ -399,6 +478,29 @@ public partial class MainWindow : Window
             PageCanvas.Children.Add(cell);
         }
 
+        if (!string.IsNullOrWhiteSpace(_overlayText))
+        {
+            var overlay = new TextBlock
+            {
+                Text = _overlayText,
+                Width = Math.Min(420, size.Width - margin * 2),
+                TextWrapping = TextWrapping.Wrap,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = GetOverlayFontSize(),
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brushes.Black,
+                Background = new SolidColorBrush(Color.FromArgb(218, 255, 255, 255)),
+                Padding = new Thickness(8),
+                Cursor = Cursors.SizeAll
+            };
+            overlay.PreviewMouseLeftButtonDown += TextOverlay_MouseDown;
+            overlay.PreviewMouseMove += TextOverlay_MouseMove;
+            overlay.PreviewMouseLeftButtonUp += TextOverlay_MouseUp;
+            Canvas.SetLeft(overlay, margin + _textOffsetX);
+            Canvas.SetTop(overlay, margin + _textOffsetY);
+            PageCanvas.Children.Add(overlay);
+        }
+
         PageInfoText.Text = $"Page {_pageIndex + 1} of {totalPages}";
         UpdateCounts();
     }
@@ -545,6 +647,25 @@ public partial class MainWindow : Window
                 FixedPage.SetLeft(image, baseLeft + item.OffsetX + 7);
                 FixedPage.SetTop(image, baseTop + item.OffsetY + 7);
                 page.Children.Add(image);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_overlayText))
+            {
+                var overlay = new TextBlock
+                {
+                    Text = _overlayText,
+                    Width = Math.Min(420, pageWidth - margin * 2),
+                    TextWrapping = TextWrapping.Wrap,
+                    FontFamily = new FontFamily("Segoe UI"),
+                    FontSize = GetOverlayFontSize(),
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = Brushes.Black,
+                    Background = new SolidColorBrush(Color.FromArgb(218, 255, 255, 255)),
+                    Padding = new Thickness(8)
+                };
+                FixedPage.SetLeft(overlay, margin + _textOffsetX);
+                FixedPage.SetTop(overlay, margin + _textOffsetY);
+                page.Children.Add(overlay);
             }
 
             var pageContent = new PageContent();
