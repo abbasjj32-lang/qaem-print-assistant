@@ -3,6 +3,13 @@
 This is a hands-on test plan for the first Windows preview. It is not a production
 certification checklist. Test on a non-critical Windows 10/11 x64 computer first.
 
+## Added in the QPA 0.2 feature preview
+- Poster / Tiling multi-sheet poster output.
+- Interactive crop, independent selected-image rotation, and preview zoom controls.
+- Printer selection, copies, and duplex preferences.
+- Auto levels and adaptive document black-and-white processing.
+- Explicit messaging for unsupported PDF/Office document import.
+
 ## Included in this preview
 - Native WPF desktop shell with a compact print-dialog layout.
 - Add multiple local JPG/JPEG, PNG, BMP, TIFF, and GIF images.
