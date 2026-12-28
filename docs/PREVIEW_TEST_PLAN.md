@@ -1,17 +1,18 @@
-# QPA 0.2.0 Preview — Test Plan
+# QPA 0.3.0 Preview — Test Plan
 
-Build package version: `0.2.0-preview` (Windows x64).
+Build package version: `0.3.0-preview` (Windows x64).
 
 This is a hands-on Windows preview test plan, not a production certification. Test on a
 non-critical Windows 10/11 x64 computer first.
 
-## New in 0.2.0
-- Explorer context-menu launch for one or multiple selected image files.
-- Per-image scale from 25% to 200%, with the same geometry used in preview and print/PDF.
-- Manual brightness and contrast sliders with non-destructive adjustments and reset.
-- Two images per sheet (stacked) for printing a pair on one page.
-- Existing poster tiling, crop, independent rotation, zoom, printer selection, copies,
-  duplex preferences, Auto Levels, and adaptive document black-and-white.
+## Added in 0.3.0
+- Undo/redo history for image edits and page placement; Ctrl+Z, Ctrl+Y, and Ctrl+Shift+Z.
+- Restore selected images to their imported originals.
+- Compact Print, Image, Scan and Text tabs instead of one long print-settings scroll panel.
+- Page Fill and Fit modes, explicit paper orientation, and larger page coverage.
+- Direct resize grip on the selected document in the page preview.
+- OpenCV document boundary detection and perspective correction (automatic four-corner detection).
+- Selecting an item in the document list navigates the preview to the page containing it.
 
 ## Supported input and output
 - Input: JPG/JPEG, PNG, BMP, TIFF, and GIF images.
@@ -30,26 +31,39 @@ non-critical Windows 10/11 x64 computer first.
 - [ ] Uninstall and confirm QPA's Explorer commands are removed.
 - [ ] Confirm original image files are not moved or modified.
 
-## Preview and print layout
-- [ ] Open a single image and verify preview.
-- [ ] Import a mixed batch of JPG/PNG/BMP/TIFF images using Add images.
-- [ ] Import exactly two images; choose **2 per sheet (stacked)** and verify both appear on one page.
+## Page preview and print geometry
+- [ ] Open a portrait image and confirm the entire paper is visible immediately without scrolling or zooming.
+- [ ] Open a landscape source image and verify Auto orientation follows it.
+- [ ] Set paper orientation to Portrait and Landscape independently of image rotation.
+- [ ] Select **Fill page** and verify the image covers the printable area while cropping overflow.
+- [ ] Select **Fit entire document** and verify the full image remains visible.
+- [ ] Change image scale with the slider and with the on-page resize grip.
+- [ ] Move an image on the page and compare preview, PDF, and physical print.
+- [ ] Import several images, click an image far down the left list, and verify preview navigates to its page and selects it.
 - [ ] Test 1/2/4/6/9 images per page and verify page count/order.
-- [ ] Test A4, A5, Letter, grayscale, and colour output.
-- [ ] Drag images to different positions; compare preview with PDF and physical output.
-- [ ] Save as PDF and verify page size, pagination, and image placement.
-- [ ] Test portrait and landscape source images.
+- [ ] Compare PDF output with the preview for margins, image scale, orientation, cropping and text overlay.
 
-## Per-image editing
-- [ ] Select one image and change its size from 25% to 200%.
-- [ ] Confirm resizing one image does not resize unselected images.
-- [ ] Adjust brightness and contrast separately; verify immediate preview updates.
-- [ ] Use reset and confirm size/tone return to 100%, 0, and 1.00×.
-- [ ] Select multiple images and verify the sliders apply to all selected images.
-- [ ] Confirm printed/PDF image size and tone match the preview.
-- [ ] Crop and rotate one image; confirm other images remain unchanged.
-- [ ] Verify grayscale, Auto Levels, adaptive document B&W, Auto-trim, and Undo.
-- [ ] Confirm the original source files remain unchanged.
+## Document scanning and filters
+- [ ] Use **Auto detect & straighten** on a photographed page with visible edges and a contrasting background.
+- [ ] Verify the four page boundaries are detected and perspective is corrected.
+- [ ] Test a rotated or skewed page and compare legibility before/after.
+- [ ] Test a page with no clear boundary; verify QPA explains that detection failed rather than applying a destructive crop.
+- [ ] Compare Auto Levels, adaptive document B&W, Auto-trim, contrast, grayscale, and smart document correction.
+- [ ] Confirm every correction can be undone and the source file on disk remains unchanged.
+- [ ] Check that thin text, handwriting, diagrams, and coloured marks are not unintentionally removed.
+
+## Undo, redo and reset
+- [ ] Verify Ctrl+Z and Ctrl+Y after crop, rotation, filters, scale, tone and image placement.
+- [ ] Verify Ctrl+Shift+Z also redoes an edit.
+- [ ] Verify reset-to-original is undoable.
+- [ ] Verify text-entry fields retain their normal Ctrl+Z/Ctrl+Y behavior.
+- [ ] Verify edit history is independent per image and multi-select batch edits can be undone.
+
+## Compact workspace and keyboard
+- [ ] Verify Print, Image, Scan and Text tabs fit without a vertical scroll bar.
+- [ ] Verify printer, copies, paper, orientation, duplex and colour settings remain available.
+- [ ] Hover toolbar and scan actions; verify tooltips explain their purpose and shortcuts.
+- [ ] Test Ctrl+O (add images), Ctrl+P (print), Ctrl+0 (fit page), Ctrl+R (rotate), Ctrl+Z and Ctrl+Y.
 
 ## Poster / tiling
 - [ ] Open Poster / Tiling for a selected image.
@@ -65,18 +79,11 @@ non-critical Windows 10/11 x64 computer first.
 
 ## Known preview limitations
 - Online 16-digit activation, production licensing, and publisher code signing are not included.
-- AI restoration, crease repair, object removal, advanced upscaling, and template editor are not included.
+- PDF and Word/Office input are not rendered as editable source documents.
+- Automatic document correction is a classical local computer-vision pipeline; it is not AI and may fail on low-contrast or heavily occluded documents.
+- Manual four-corner adjustment, shadow reconstruction, crease repair, object removal, advanced upscaling and template editor are not included.
 - Physical printer compatibility and poster alignment require device-level testing.
 - Universal replacement of Ctrl+P in unrelated applications is not supported.
 
 Report the QPA version, Windows edition/build, printer model/driver, test step, and result to
 **abbasjj@ymail.com**. Do not send private images or licence codes.
-
-
-## QPA smart editor follow-up (PR #4 / issue #3)
-- [ ] Verify Ctrl+Z and Ctrl+Y for crop, rotation, filters, scale, tone and image placement.
-- [ ] Verify reset-all-edits restores the selected image to its imported original and can itself be undone.
-- [ ] Verify dragging an image on the canvas is recorded as one undo step, not one step per pointer movement.
-- [ ] Verify undo/redo affects only the intended selected image(s).
-- [ ] Verify keyboard shortcuts do not interfere with ordinary text entry in text fields.
-- [ ] Do not treat this partial history update as completion of smart edge detection, perspective correction, page fill/fit, or compact print setup; those remain tracked in issue #3.
