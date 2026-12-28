@@ -5,7 +5,7 @@
 
 Qaem Print Assistant (QPA) is a planned commercial desktop utility for Windows 10 and Windows 11. It is designed to make everyday image printing fast and predictable through a compact, live-preview dialog that feels at home in Windows.
 
-> **Project status:** An installable Windows x64 preview is available. Preview 0.2.0 includes Explorer image import, multi-image sheets, per-image sizing, manual brightness/contrast, crop, rotation, poster tiling, and print/PDF output. It is not yet a production or commercial release; licensing, code signing, advanced restoration, and physical-printer validation remain outstanding.
+> **Project status:** An installable Windows x64 preview is available. Preview 0.3.0 adds page Fill/Fit modes, compact task tabs, direct on-page resizing, automatic document edge detection and perspective correction, plus undo/redo history. This preview still requires hands-on Windows and printer validation. It is not yet a production or commercial release; licensing, code signing, advanced restoration, and physical-printer validation remain outstanding.
 
 ## Product at a glance
 
