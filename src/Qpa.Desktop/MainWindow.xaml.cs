@@ -9,6 +9,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Markup;
+using System.Windows.Input;
 
 namespace Qaem.PrintAssistant;
 
@@ -16,6 +17,13 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<PrintImageItem> _images = new();
     private int _pageIndex;
+    private Border? _dragElement;
+    private PrintImageItem? _dragItem;
+    private Point _dragStart;
+    private double _dragOffsetX;
+    private double _dragOffsetY;
+    private double _dragOriginLeft;
+    private double _dragOriginTop;
 
     public MainWindow()
     {
@@ -336,16 +344,30 @@ public partial class MainWindow : Window
         var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
         var contentWidth = size.Width - margin * 2;
         var contentHeight = size.Height - margin * 2;
-        var cellWidth = (contentWidth - gap * (columns - 1)) / columns;
-        var cellHeight = (contentHeight - gap * (rows - 1)) / rows;
+        var cellWidth = ImagesPerPage == 1
+            ? contentWidth * 0.84
+            : (contentWidth - gap * (columns - 1)) / columns;
+        var cellHeight = ImagesPerPage == 1
+            ? contentHeight * 0.84
+            : (contentHeight - gap * (rows - 1)) / rows;
         var start = _pageIndex * ImagesPerPage;
 
         for (var index = 0; index < ImagesPerPage && start + index < _images.Count; index++)
         {
             var row = index / columns;
             var column = index % columns;
+            var item = _images[start + index];
+            var baseLeft = ImagesPerPage == 1
+                ? margin + (contentWidth - cellWidth) / 2
+                : margin + column * (cellWidth + gap);
+            var baseTop = ImagesPerPage == 1
+                ? margin + (contentHeight - cellHeight) / 2
+                : margin + row * (cellHeight + gap);
+
             var cell = new Border
             {
+                Tag = item,
+                Cursor = Cursors.SizeAll,
                 Width = cellWidth,
                 Height = cellHeight,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(232, 237, 241)),
@@ -353,19 +375,70 @@ public partial class MainWindow : Window
                 Padding = new Thickness(7),
                 Child = new Image
                 {
-                    Source = GetOutputBitmap(_images[start + index].Current),
+                    Source = GetOutputBitmap(item.Current),
                     Stretch = Stretch.Uniform,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Stretch
                 }
             };
-            Canvas.SetLeft(cell, margin + column * (cellWidth + gap));
-            Canvas.SetTop(cell, margin + row * (cellHeight + gap));
+            cell.PreviewMouseLeftButtonDown += ImageCell_MouseDown;
+            cell.PreviewMouseMove += ImageCell_MouseMove;
+            cell.PreviewMouseLeftButtonUp += ImageCell_MouseUp;
+            Canvas.SetLeft(cell, baseLeft + item.OffsetX);
+            Canvas.SetTop(cell, baseTop + item.OffsetY);
             PageCanvas.Children.Add(cell);
         }
 
         PageInfoText.Text = $"Page {_pageIndex + 1} of {totalPages}";
         UpdateCounts();
+    }
+
+    private void ImageCell_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Border cell || cell.Tag is not PrintImageItem item)
+            return;
+
+        _dragElement = cell;
+        _dragItem = item;
+        _dragStart = e.GetPosition(PageCanvas);
+        _dragOffsetX = item.OffsetX;
+        _dragOffsetY = item.OffsetY;
+        _dragOriginLeft = Canvas.GetLeft(cell) - item.OffsetX;
+        _dragOriginTop = Canvas.GetTop(cell) - item.OffsetY;
+        cell.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void ImageCell_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_dragElement is null || _dragItem is null || !_dragElement.IsMouseCaptured)
+            return;
+
+        var current = e.GetPosition(PageCanvas);
+        var deltaX = current.X - _dragStart.X;
+        var deltaY = current.Y - _dragStart.Y;
+        var minX = -_dragOriginLeft;
+        var minY = -_dragOriginTop;
+        var maxX = Math.Max(minX, PageCanvas.Width - _dragOriginLeft - _dragElement.Width);
+        var maxY = Math.Max(minY, PageCanvas.Height - _dragOriginTop - _dragElement.Height);
+        var offsetX = Math.Clamp(_dragOffsetX + deltaX, minX, maxX);
+        var offsetY = Math.Clamp(_dragOffsetY + deltaY, minY, maxY);
+
+        _dragItem.SetPlacementOffset(offsetX, offsetY);
+        Canvas.SetLeft(_dragElement, _dragOriginLeft + offsetX);
+        Canvas.SetTop(_dragElement, _dragOriginTop + offsetY);
+        StatusText.Text = "Image position updated. The same layout will be used for printing and PDF.";
+    }
+
+    private void ImageCell_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_dragElement is not null)
+        {
+            _dragElement.ReleaseMouseCapture();
+            _dragElement = null;
+            _dragItem = null;
+            StatusText.Text = "Image placement saved for this print job.";
+        }
     }
 
     private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false);
@@ -430,8 +503,12 @@ public partial class MainWindow : Window
         var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
         var contentWidth = pageWidth - margin * 2;
         var contentHeight = pageHeight - margin * 2;
-        var cellWidth = (contentWidth - gap * (columns - 1)) / columns;
-        var cellHeight = (contentHeight - gap * (rows - 1)) / rows;
+        var cellWidth = ImagesPerPage == 1
+            ? contentWidth * 0.84
+            : (contentWidth - gap * (columns - 1)) / columns;
+        var cellHeight = ImagesPerPage == 1
+            ? contentHeight * 0.84
+            : (contentHeight - gap * (rows - 1)) / rows;
 
         for (var pageIndex = 0; pageIndex < GetPageCount(); pageIndex++)
         {
@@ -441,15 +518,22 @@ public partial class MainWindow : Window
             {
                 var row = index / columns;
                 var column = index % columns;
+                var item = _images[start + index];
+                var baseLeft = ImagesPerPage == 1
+                    ? margin + (contentWidth - cellWidth) / 2
+                    : margin + column * (cellWidth + gap);
+                var baseTop = ImagesPerPage == 1
+                    ? margin + (contentHeight - cellHeight) / 2
+                    : margin + row * (cellHeight + gap);
                 var image = new Image
                 {
-                    Source = GetOutputBitmap(_images[start + index].Current),
+                    Source = GetOutputBitmap(item.Current),
                     Stretch = Stretch.Uniform,
                     Width = cellWidth - 14,
                     Height = cellHeight - 14
                 };
-                FixedPage.SetLeft(image, margin + column * (cellWidth + gap) + 7);
-                FixedPage.SetTop(image, margin + row * (cellHeight + gap) + 7);
+                FixedPage.SetLeft(image, baseLeft + item.OffsetX + 7);
+                FixedPage.SetTop(image, baseTop + item.OffsetY + 7);
                 page.Children.Add(image);
             }
 
