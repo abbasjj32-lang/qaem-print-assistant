@@ -18,6 +18,7 @@
     <Button Style="{StaticResource QpaButton}" Click="AddImages_Click" ToolTip="Add one or more images" Content="＋  Add images"/>
     <Button Style="{StaticResource QpaButton}" Click="RemoveImage_Click" Content="Remove"/>
     <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo"/>
+    <Button Style="{StaticResource QpaButton}" Click="Poster_Click" Content="Poster / Tiling" ToolTip="Split an image across multiple sheets to make a large poster"/>
    </StackPanel>
   </Border>
   <Grid Grid.Row="2" Margin="12">
