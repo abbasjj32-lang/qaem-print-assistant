@@ -147,10 +147,10 @@ public sealed class PrintImageItem : INotifyPropertyChanged
     public double OffsetX => _offsetX;
     public double OffsetY => _offsetY;
 
+    public void BeginPlacementChange() => SaveUndo();
+
     public void SetPlacementOffset(double x, double y)
     {
-        if (Math.Abs(_offsetX - x) < 0.0001 && Math.Abs(_offsetY - y) < 0.0001) return;
-        SaveUndo();
         _offsetX = x;
         _offsetY = y;
         OnPropertyChanged(nameof(OffsetX));
