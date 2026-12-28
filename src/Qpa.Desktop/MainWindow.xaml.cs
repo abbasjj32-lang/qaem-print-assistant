@@ -783,6 +783,7 @@ public partial class MainWindow : Window
         _dragElement = cell;
         _dragItem = item;
         _dragStart = e.GetPosition(PageCanvas);
+        item.BeginPlacementChange();
         _dragOffsetX = item.OffsetX;
         _dragOffsetY = item.OffsetY;
         _dragOriginLeft = Canvas.GetLeft(cell) - item.OffsetX;
