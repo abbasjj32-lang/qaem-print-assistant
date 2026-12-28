@@ -21,6 +21,10 @@
     <Button Style="{StaticResource QpaButton}" Click="Poster_Click" Content="Poster / Tiling" ToolTip="Split an image across multiple sheets to make a large poster"/>
     <Button Style="{StaticResource QpaButton}" Click="Crop_Click" Content="Crop" ToolTip="Select and crop the chosen image"/>
     <Button Style="{StaticResource QpaButton}" Click="RotateSelected_Click" Content="Rotate selected" ToolTip="Rotate only the selected images"/>
+    <Separator Margin="6,8"/>
+    <Button Style="{StaticResource QpaButton}" Click="ZoomOut_Click" Content="−" ToolTip="Zoom out"/>
+    <Button Style="{StaticResource QpaButton}" Click="ZoomFit_Click" Content="Fit" ToolTip="Fit page to available space"/>
+    <Button Style="{StaticResource QpaButton}" Click="ZoomIn_Click" Content="＋" ToolTip="Zoom in"/>
    </StackPanel>
   </Border>
   <Grid Grid.Row="2" Margin="12">
