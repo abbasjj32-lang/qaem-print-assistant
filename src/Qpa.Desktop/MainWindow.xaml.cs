@@ -695,13 +695,14 @@ public partial class MainWindow : Window
                 PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait,
                 CopyCount = copies
             };
-            ticket.Duplexing = DuplexCombo.SelectedIndex switch
-            {
-                1 => Duplexing.OneSided,
-                2 => Duplexing.TwoSidedLongEdge,
-                3 => Duplexing.TwoSidedShortEdge,
-                _ => Duplexing.Unknown
-            };
+            if (DuplexCombo.SelectedIndex > 0)
+                ticket.Duplexing = DuplexCombo.SelectedIndex switch
+                {
+                    1 => Duplexing.OneSided,
+                    2 => Duplexing.TwoSidedLongEdge,
+                    3 => Duplexing.TwoSidedShortEdge,
+                    _ => Duplexing.OneSided
+                };
             dialog.PrintTicket = ticket;
 
             if (dialog.ShowDialog() != true) return;
