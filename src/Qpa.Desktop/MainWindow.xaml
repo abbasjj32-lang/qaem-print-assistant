@@ -55,7 +55,7 @@
      <TextBlock Text="Text overlay" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,6"/>
      <TextBox x:Name="OverlayTextBox" Height="32" Padding="7,5" Margin="0,0,0,4"
               ToolTip="Enter text to place on the printed page"/>
-     <ComboBox x:Name="OverlaySizeCombo" SelectedIndex="2">
+     <ComboBox x:Name="OverlaySizeCombo" SelectedIndex="2" SelectionChanged="Options_Changed">
       <ComboBoxItem Content="16 pt"/><ComboBoxItem Content="20 pt"/><ComboBoxItem Content="24 pt"/><ComboBoxItem Content="32 pt"/>
      </ComboBox>
      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
