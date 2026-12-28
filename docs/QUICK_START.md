@@ -72,7 +72,7 @@ modified by the preview.
 - Use the **Print**, **Image**, **Scan**, and **Text** tabs to keep the common tasks grouped without a long settings panel.
 - **Fill page** covers the printable area; **Fit entire document** preserves all document edges.
 - Choose paper orientation separately from rotating the selected image.
-- Drag the lower-right grip on the selected document to resize it directly on the preview.
+- Drag the lower-right grip on the selected document to resize it directly on the preview; use the rotate grip at the upper-left for 90° rotation.
 - Select an item in the left list to navigate to its sheet.
-- Use **Auto detect & straighten** to detect the document's four corners and correct perspective.
+- Use **Auto detect & straighten** to detect the document's four corners and correct perspective; use **Clean background & clarify text** for local contrast enhancement.
 - Use Ctrl+Z to undo, Ctrl+Y or Ctrl+Shift+Z to redo, Ctrl+O to add images, Ctrl+P to print, Ctrl+0 to fit the preview, and Ctrl+R to rotate.
