@@ -8,12 +8,15 @@
     <AssemblyName>QPA</AssemblyName>
     <RootNamespace>Qaem.PrintAssistant</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.2.0</Version>
-    <AssemblyVersion>0.2.0.0</AssemblyVersion>
-    <FileVersion>0.2.0.0</FileVersion>
+    <Version>0.3.0</Version>
+    <AssemblyVersion>0.3.0.0</AssemblyVersion>
+    <FileVersion>0.3.0.0</FileVersion>
     <Product>Qaem Print Assistant</Product>
     <Company>Qaem System</Company>
-    <Description>Lightweight Windows photo-print assistant.</Description>
+    <Description>Smart document preparation and print workspace.</Description>
     <Copyright>Copyright (c) 2026 Qaem System</Copyright>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4.Windows" Version="4.14.0.20261127" />
+  </ItemGroup>
 </Project>
