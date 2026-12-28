@@ -108,6 +108,7 @@
        <TextBlock Text="Document correction" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4"/>
        <TextBlock Text="Detect page edges, correct perspective and flatten the document. The imported original remains unchanged and the result can be undone." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
        <Button Style="{StaticResource PrimaryButton}" Click="AutoDocument_Click" Content="Auto detect &amp; straighten" ToolTip="Find the four document edges and correct perspective"/>
+       <Button Style="{StaticResource QpaButton}" Click="AutoEnhanceDocument_Click" HorizontalContentAlignment="Left" Content="Clean background &amp; clarify text" ToolTip="Improve local contrast while preserving document colours"/>
        <Button Style="{StaticResource QpaButton}" Click="AutoTrim_Click" HorizontalContentAlignment="Left" Content="Trim uniform borders"/>
        <Button Style="{StaticResource QpaButton}" Click="AutoLevels_Click" HorizontalContentAlignment="Left" Content="Auto levels"/>
        <Button Style="{StaticResource QpaButton}" Click="DocumentBinarize_Click" HorizontalContentAlignment="Left" Content="Adaptive document B&amp;W"/>
