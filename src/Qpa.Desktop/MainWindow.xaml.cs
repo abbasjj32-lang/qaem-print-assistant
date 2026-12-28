@@ -193,6 +193,12 @@ public partial class MainWindow : Window
 
     private void ImagesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (ImagesList.SelectedItem is PrintImageItem selected)
+        {
+            var index = _images.IndexOf(selected);
+            if (index >= 0)
+                _pageIndex = index / Math.Max(1, ImagesPerPage);
+        }
         SyncImageControls();
         RenderPreview();
     }
@@ -289,6 +295,10 @@ public partial class MainWindow : Window
     private async void Rotate_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(source => Rotate(source, 90), "Rotated image(s).");
 
+    private async void AutoDocument_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.DetectAndRectify,
+            "Document edges detected and perspective corrected. Review the result before printing.");
+
     private async void Grayscale_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(ToGrayscale, "Converted image(s) to grayscale.");
 
@@ -326,15 +336,44 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
-        if (e.Key == Key.Z)
+        var control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        if (!control) return;
+
+        // Preserve the text editing undo stack when a text input has focus.
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase &&
+            e.Key is Key.Z or Key.Y)
+            return;
+
+        if (e.Key == Key.Z || (e.Key == Key.Z && shift))
         {
-            Undo_Click(this, new RoutedEventArgs());
+            if (shift) Redo_Click(this, new RoutedEventArgs());
+            else Undo_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
         else if (e.Key == Key.Y)
         {
             Redo_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.O)
+        {
+            AddImages_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.P)
+        {
+            Print_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.D0 || e.Key == Key.NumPad0)
+        {
+            ZoomFit_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.R)
+        {
+            RotateSelected_Click(this, new RoutedEventArgs());
             e.Handled = true;
         }
     }
@@ -595,13 +634,16 @@ public partial class MainWindow : Window
             _ => (Width: 794.0, Height: 1123.0)
         };
 
-        // For a single image per page, follow the first image's orientation.
-        if (ImagesPerPage == 1 && _images.Count > 0 &&
-            _images[0].Current.PixelWidth > _images[0].Current.PixelHeight)
-            return (size.Height, size.Width);
-
-        return (size.Width, size.Height);
+        var orientation = OrientationCombo?.SelectedIndex ?? 0;
+        var landscape = orientation == 2 ||
+            (orientation == 0 && ImagesPerPage == 1 && _images.Count > 0 &&
+             _images[0].Current.PixelWidth > _images[0].Current.PixelHeight);
+        if (orientation == 1) landscape = false;
+        return landscape ? (size.Height, size.Width) : size;
     }
+
+    private Stretch GetImageStretch() =>
+        ImageFitCombo?.SelectedIndex == 1 ? Stretch.Uniform : Stretch.UniformToFill;
 
     private void UpdateCounts()
     {
@@ -702,10 +744,10 @@ public partial class MainWindow : Window
         var contentWidth = size.Width - margin * 2;
         var contentHeight = size.Height - margin * 2;
         var cellWidth = ImagesPerPage == 1
-            ? contentWidth * 0.84
+            ? contentWidth
             : (contentWidth - gap * (columns - 1)) / columns;
         var cellHeight = ImagesPerPage == 1
-            ? contentHeight * 0.84
+            ? contentHeight
             : (contentHeight - gap * (rows - 1)) / rows;
         var start = _pageIndex * ImagesPerPage;
 
@@ -730,12 +772,13 @@ public partial class MainWindow : Window
                 Width = scaledCellWidth,
                 Height = scaledCellHeight,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(232, 237, 241)),
-                BorderThickness = new Thickness(0.7),
-                Padding = new Thickness(7 * item.Scale),
+                BorderThickness = new Thickness(0.4),
+                Padding = new Thickness(0),
+                ClipToBounds = true,
                 Child = new Image
                 {
                     Source = GetOutputBitmap(item),
-                    Stretch = Stretch.Uniform,
+                    Stretch = GetImageStretch(),
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Stretch
                 }
@@ -964,10 +1007,10 @@ public partial class MainWindow : Window
         var contentWidth = pageWidth - margin * 2;
         var contentHeight = pageHeight - margin * 2;
         var cellWidth = ImagesPerPage == 1
-            ? contentWidth * 0.84
+            ? contentWidth
             : (contentWidth - gap * (columns - 1)) / columns;
         var cellHeight = ImagesPerPage == 1
-            ? contentHeight * 0.84
+            ? contentHeight
             : (contentHeight - gap * (rows - 1)) / rows;
 
         for (var pageIndex = 0; pageIndex < GetPageCount(); pageIndex++)
@@ -990,12 +1033,12 @@ public partial class MainWindow : Window
                 var image = new Image
                 {
                     Source = GetOutputBitmap(item),
-                    Stretch = Stretch.Uniform,
-                    Width = Math.Max(1, scaledCellWidth - 14 * item.Scale),
-                    Height = Math.Max(1, scaledCellHeight - 14 * item.Scale)
+                    Stretch = GetImageStretch(),
+                    Width = Math.Max(1, scaledCellWidth),
+                    Height = Math.Max(1, scaledCellHeight)
                 };
-                FixedPage.SetLeft(image, baseLeft + (cellWidth - scaledCellWidth) / 2 + item.OffsetX + 7 * item.Scale);
-                FixedPage.SetTop(image, baseTop + (cellHeight - scaledCellHeight) / 2 + item.OffsetY + 7 * item.Scale);
+                FixedPage.SetLeft(image, baseLeft + (cellWidth - scaledCellWidth) / 2 + item.OffsetX);
+                FixedPage.SetTop(image, baseTop + (cellHeight - scaledCellHeight) / 2 + item.OffsetY);
                 page.Children.Add(image);
             }
 
