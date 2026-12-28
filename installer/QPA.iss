@@ -28,6 +28,7 @@ ArchitecturesInstallIn64BitMode=x64
 DisableProgramGroupPage=yes
 CloseApplications=force
 RestartApplications=no
+ChangesAssociations=yes
 VersionInfoCompany=Qaem System
 VersionInfoDescription=Qaem Print Assistant Installer
 VersionInfoProductName=Qaem Print Assistant
@@ -45,10 +46,15 @@ Name: "{autoprograms}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
+; Image-specific verb plus generic file fallback. Player mode passes selected paths through %*.
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" %*"
+Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
+Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" %*"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch Qaem Print Assistant"; Flags: postinstall nowait skipifsilent
