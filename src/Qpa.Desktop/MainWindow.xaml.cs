@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private double _textDragOffsetX;
     private double _textDragOffsetY;
     private bool _syncingImageControls;
+    private System.Windows.Threading.DispatcherTimer? _tonePreviewTimer;
 
     public MainWindow()
     {
@@ -45,8 +46,8 @@ public partial class MainWindow : Window
     {
         PopulatePrinters();
         var startupFiles = Environment.GetCommandLineArgs().Skip(1)
-            .Select(argument => argument.Trim().Trim('"'))
-            .Where(argument => !string.IsNullOrWhiteSpace(argument) && File.Exists(argument));
+            .Select(NormalizeShellPath)
+            .Where(argument => !string.IsNullOrWhiteSpace(argument));
         await LoadFilesAsync(startupFiles);
         RenderPreview();
     }
@@ -101,7 +102,12 @@ public partial class MainWindow : Window
             var path = candidates[index];
             try
             {
-                if (!File.Exists(path) || _images.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)))
+                if (!File.Exists(path))
+                {
+                    StatusText.Text = $"The file passed by Windows could not be found: {path}";
+                    continue;
+                }
+                if (_images.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)))
                     continue;
 
                 var extension = Path.GetExtension(path).ToLowerInvariant();
@@ -146,6 +152,14 @@ public partial class MainWindow : Window
         RenderPreview();
         if (added > 0)
             StatusText.Text = $"Added {added} image(s). Drag images on the page to position them, then print or save as PDF.";
+    }
+
+    private static string NormalizeShellPath(string argument)
+    {
+        var path = argument.Trim().Trim('"');
+        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.IsFile)
+            path = uri.LocalPath;
+        return path;
     }
 
     private static BitmapSource DecodeImage(string path)
@@ -598,6 +612,19 @@ public partial class MainWindow : Window
         foreach (var item in GetSelectedImages()) item.SetTone(BrightnessSlider.Value, ContrastSlider.Value);
         BrightnessValueText.Text = $"{BrightnessSlider.Value:0}";
         ContrastValueText.Text = $"{ContrastSlider.Value:0.00}×";
+        _tonePreviewTimer ??= new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(140)
+        };
+        _tonePreviewTimer.Stop();
+        _tonePreviewTimer.Tick -= TonePreviewTimer_Tick;
+        _tonePreviewTimer.Tick += TonePreviewTimer_Tick;
+        _tonePreviewTimer.Start();
+    }
+
+    private void TonePreviewTimer_Tick(object? sender, EventArgs e)
+    {
+        _tonePreviewTimer?.Stop();
         RenderPreview();
     }
 
@@ -669,7 +696,7 @@ public partial class MainWindow : Window
                 Height = scaledCellHeight,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(232, 237, 241)),
                 BorderThickness = new Thickness(0.7),
-                Padding = new Thickness(7),
+                Padding = new Thickness(7 * item.Scale),
                 Child = new Image
                 {
                     Source = GetOutputBitmap(item),
