@@ -93,10 +93,15 @@ Windows photo printing, photo print assistant, image printing software, Windows 
 - [Licensing architecture](docs/LICENSING.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Preview test plan](docs/PREVIEW_TEST_PLAN.md)
+- [Quick start guide](docs/QUICK_START.md)
 - [Brand assets](assets/brand/)
 - [Security policy](SECURITY.md)
 - [Support and orders](SUPPORT.md)
 - [Commercial license](LICENSE)
+
+## Download the preview
+
+The latest Windows x64 preview installer, portable package, and SHA-256 checksums are published in [GitHub Releases](https://github.com/abbasjj32-lang/qaem-print-assistant/releases/latest). Read the [Quick Start](docs/QUICK_START.md) and [Preview Test Plan](docs/PREVIEW_TEST_PLAN.md) before testing.
 
 ## Current release state
 
