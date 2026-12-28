@@ -23,13 +23,13 @@ public partial class MainWindow : Window
         ImagesList.ItemsSource = _images;
     }
 
-    private void Window_Loaded(object sender, RoutedEventArgs e)
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        LoadFiles(Environment.GetCommandLineArgs().Skip(1));
+        await LoadFilesAsync(Environment.GetCommandLineArgs().Skip(1));
         RenderPreview();
     }
 
-    private void AddImages_Click(object sender, RoutedEventArgs e)
+    private async void AddImages_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
@@ -38,28 +38,42 @@ public partial class MainWindow : Window
             Multiselect = true
         };
         if (dialog.ShowDialog(this) == true)
-            LoadFiles(dialog.FileNames);
+            await LoadFilesAsync(dialog.FileNames);
     }
 
-    private void LoadFiles(IEnumerable<string> paths)
+    private async Task LoadFilesAsync(IEnumerable<string> paths)
     {
         var added = 0;
-        foreach (var path in paths)
+        var candidates = paths
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        for (var index = 0; index < candidates.Length; index++)
         {
+            var path = candidates[index];
             try
             {
                 if (!File.Exists(path) || _images.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)))
                     continue;
 
-                var image = new BitmapImage();
-                image.BeginInit();
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
-                image.UriSource = new Uri(Path.GetFullPath(path));
-                image.EndInit();
-                image.Freeze();
+                var info = new FileInfo(path);
+                if (info.Length <= 0 || info.Length > 300L * 1024 * 1024)
+                {
+                    StatusText.Text = $"Skipped {Path.GetFileName(path)}: file is empty or larger than 300 MB.";
+                    continue;
+                }
+
+                StatusText.Text = $"Loading {Path.GetFileName(path)} ({index + 1} of {candidates.Length})…";
+                var image = await Task.Run(() => DecodeImage(path));
                 _images.Add(new PrintImageItem(path, image));
                 added++;
+
+                if (_images.Count == 1)
+                    ImagesList.SelectedIndex = 0;
+
+                UpdateCounts();
+                RenderPreview();
             }
             catch (Exception ex)
             {
@@ -75,6 +89,18 @@ public partial class MainWindow : Window
         RenderPreview();
         if (added > 0)
             StatusText.Text = $"Added {added} image(s). Ready to preview or print.";
+    }
+
+    private static BitmapSource DecodeImage(string path)
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+        image.UriSource = new Uri(Path.GetFullPath(path));
+        image.EndInit();
+        image.Freeze();
+        return image;
     }
 
     private void RemoveImage_Click(object sender, RoutedEventArgs e)
