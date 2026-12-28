@@ -3,6 +3,7 @@
 #endif
 #define AppName "Qaem Print Assistant"
 #define AppExe "QPA.exe"
+#define AppFileVersion "0.1.0.0"
 
 [Setup]
 AppId={{A7A7A19A-6A2B-4A44-9E9B-2B6D8045C1F1}
@@ -30,7 +31,7 @@ RestartApplications=no
 VersionInfoCompany=Qaem System
 VersionInfoDescription=Qaem Print Assistant Installer
 VersionInfoProductName=Qaem Print Assistant
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#AppFileVersion}
 VersionInfoCopyright=Copyright (C) 2026 Qaem System
 
 [Tasks]
