@@ -300,6 +300,10 @@ public partial class MainWindow : Window
         await ApplyToTargetsAsync(DocumentCorrection.DetectAndRectify,
             "Document edges detected and perspective corrected. Review the result before printing.");
 
+    private async void AutoEnhanceDocument_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.EnhanceTextAndBackground,
+            "Local contrast and text clarity enhanced. Review the result before printing.");
+
     private async void Grayscale_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(ToGrayscale, "Converted image(s) to grayscale.");
 
@@ -787,9 +791,32 @@ public partial class MainWindow : Window
                 Child = imageContent
             };
 
-            // Only the active document shows a resize grip, keeping the canvas clean.
+            // Only the active document shows on-canvas edit handles, keeping the canvas clean.
             if (ReferenceEquals(ImagesList.SelectedItem, item))
             {
+                var rotateButton = new Button
+                {
+                    Content = "↻",
+                    Width = 24,
+                    Height = 24,
+                    Padding = new Thickness(0),
+                    FontSize = 15,
+                    FontWeight = FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Background = Brushes.White,
+                    Foreground = new SolidColorBrush(Color.FromRgb(23, 52, 81)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(190, 204, 216)),
+                    ToolTip = "Rotate this document 90°"
+                };
+                rotateButton.Click += (_, _) =>
+                {
+                    item.Apply(Rotate(item.Current, 90));
+                    RenderPreview();
+                    StatusText.Text = "Document rotated on the page. Use Ctrl+Z to undo.";
+                };
+                imageContent.Children.Add(rotateButton);
+
                 var resizeGrip = new Thumb
                 {
                     Width = 16,
