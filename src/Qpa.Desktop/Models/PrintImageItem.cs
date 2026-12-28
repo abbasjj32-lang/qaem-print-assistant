@@ -149,6 +149,14 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public void BeginPlacementChange() => SaveUndo();
 
+    public void BeginTransformChange() => SaveUndo();
+
+    public void SetScaleDuringTransform(double value)
+    {
+        _scale = Math.Clamp(value, 0.25, 2.0);
+        OnPropertyChanged(nameof(Scale));
+    }
+
     public void SetPlacementOffset(double x, double y)
     {
         _offsetX = x;
