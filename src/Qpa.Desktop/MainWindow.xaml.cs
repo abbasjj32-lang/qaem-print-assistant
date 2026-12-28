@@ -309,8 +309,43 @@ public partial class MainWindow : Window
         var changed = 0;
         foreach (var item in GetTargets())
             if (item.Undo()) changed++;
+        SyncImageControls();
         RenderPreview();
         StatusText.Text = changed == 0 ? "There are no adjustments to undo." : $"Undid the last adjustment on {changed} image(s).";
+    }
+
+    private void Redo_Click(object sender, RoutedEventArgs e)
+    {
+        var changed = 0;
+        foreach (var item in GetTargets())
+            if (item.Redo()) changed++;
+        SyncImageControls();
+        RenderPreview();
+        StatusText.Text = changed == 0 ? "There are no adjustments to redo." : $"Restored {changed} adjustment(s).";
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        if (e.Key == Key.Z)
+        {
+            Undo_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Y)
+        {
+            Redo_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+    }
+
+    private void ResetAllEdits_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = GetTargets().ToList();
+        foreach (var item in targets) item.ResetAll();
+        SyncImageControls();
+        RenderPreview();
+        StatusText.Text = $"Restored {targets.Count} selected image(s) to their imported originals.";
     }
 
     private async Task ApplyToTargetsAsync(Func<BitmapSource, BitmapSource> operation, string message)
