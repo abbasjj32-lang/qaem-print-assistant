@@ -1,6 +1,5 @@
 using OpenCvSharp;
 using System.Runtime.InteropServices;
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -12,7 +11,7 @@ namespace Qaem.PrintAssistant;
 /// </summary>
 internal static class DocumentCorrection
 {
-    public static Point[] DetectCorners(BitmapSource source)
+    public static System.Windows.Point[] DetectCorners(BitmapSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (source.PixelWidth < 160 || source.PixelHeight < 160)
@@ -61,13 +60,13 @@ internal static class DocumentCorrection
         var ordered = OrderCorners(best);
         var scaleX = width / (double)detectWidth;
         var scaleY = height / (double)detectHeight;
-        return ordered.Select(p => new Point(p.X * scaleX, p.Y * scaleY)).ToArray();
+        return ordered.Select(p => new System.Windows.Point(p.X * scaleX, p.Y * scaleY)).ToArray();
     }
 
     public static BitmapSource DetectAndRectify(BitmapSource source) =>
         Rectify(source, DetectCorners(source));
 
-    public static BitmapSource Rectify(BitmapSource source, IReadOnlyList<Point> corners)
+    public static BitmapSource Rectify(BitmapSource source, IReadOnlyList<System.Windows.Point> corners)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (corners is null || corners.Count != 4)
@@ -77,7 +76,7 @@ internal static class DocumentCorrection
             (float)Math.Clamp(p.X, 0, source.PixelWidth - 1),
             (float)Math.Clamp(p.Y, 0, source.PixelHeight - 1))).ToArray();
 
-        var area = Math.Abs(Cv2.ContourArea(points.Select(p => new OpenCvSharp.Point(p.X, p.Y))));
+        var area = Math.Abs(Cv2.ContourArea(points.Select(p => new OpenCvSharp.Point(p.X, p.Y)).ToArray()));
         if (area < source.PixelWidth * (double)source.PixelHeight * 0.04)
             throw new InvalidOperationException("The selected page quadrilateral is too small. Move its four points around the full page.");
 
