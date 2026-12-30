@@ -46,11 +46,11 @@ public sealed class CropImageWindow : Window
         root.Children.Add(frame);
 
         var footer = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
-        var cancel = new Button { Content = "Cancel", Tag = "\\uE711", MinWidth = 90, Padding = new Thickness(14, 7, 14, 7) };
+        var cancel = new Button { Content = "Cancel", Tag = "\uE711", MinWidth = 90, Padding = new Thickness(14, 7, 14, 7) };
         cancel.Click += (_, _) => { DialogResult = false; Close(); };
         DockPanel.SetDock(cancel, Dock.Right);
         footer.Children.Add(cancel);
-        var apply = new Button { Content = "Apply crop", Tag = "\\uE7A8", MinWidth = 110, Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 0, 8, 0), Background = new SolidColorBrush(Color.FromRgb(0, 103, 184)), Foreground = Brushes.White, BorderThickness = new Thickness(0) };
+        var apply = new Button { Content = "Apply crop", Tag = "\uE7A8", MinWidth = 110, Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 0, 8, 0), Background = new SolidColorBrush(Color.FromRgb(0, 103, 184)), Foreground = Brushes.White, BorderThickness = new Thickness(0) };
         apply.Click += ApplyCrop;
         DockPanel.SetDock(apply, Dock.Right);
         footer.Children.Add(apply);
