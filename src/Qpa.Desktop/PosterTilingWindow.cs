@@ -122,11 +122,11 @@ public sealed class PosterTilingWindow : Window
         body.Children.Add(previews);
 
         var footer = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = true };
-        var close = new Button { Content = "Close", Padding = new Thickness(18, 8, 18, 8), MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
+        var close = new Button { Content = "Close", Tag = "\\uE711", Padding = new Thickness(18, 8, 18, 8), MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
         close.Click += (_, _) => Close();
         DockPanel.SetDock(close, Dock.Right);
         footer.Children.Add(close);
-        var print = new Button { Content = "Print poster…", Padding = new Thickness(22, 8, 22, 8), MinWidth = 130, Background = new SolidColorBrush(Color.FromRgb(0, 103, 184)), Foreground = Brushes.White, BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold };
+        var print = new Button { Content = "Print poster…", Tag = "\\uE749", Padding = new Thickness(22, 8, 22, 8), MinWidth = 130, Background = new SolidColorBrush(Color.FromRgb(0, 103, 184)), Foreground = Brushes.White, BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold };
         print.Click += (_, _) => PrintPoster();
         DockPanel.SetDock(print, Dock.Right);
         footer.Children.Add(print);
