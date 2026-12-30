@@ -96,7 +96,7 @@
        <Grid Grid.Row="1" Margin="0,0,0,8">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <StackPanel><TextBlock Text="Copies" FontSize="10" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="CopiesBox" Text="1" Height="29" Padding="7,5"/></StackPanel>
-        <StackPanel Grid.Column="2"><TextBlock Text="Sides" FontSize="10" Foreground="{StaticResource MutedBrush}"/><ComboBox x:Name="DuplexCombo" SelectedIndex="0" SelectionChanged="Duplex_Changed" ToolTip="Two-sided jobs pair pages 1/2, 3/4, and so on">
+        <StackPanel Grid.Column="2"><TextBlock Text="Sides" FontSize="10" Foreground="{StaticResource MutedBrush}"/><ComboBox x:Name="DuplexCombo" SelectedIndex="1" SelectionChanged="Duplex_Changed" ToolTip="Two-sided jobs pair pages 1/2, 3/4, and so on">
          <ComboBoxItem Content="Printer default"/><ComboBoxItem Content="One-sided"/>
          <ComboBoxItem Content="Two-sided — long edge"/><ComboBoxItem Content="Two-sided — short edge"/>
         </ComboBox></StackPanel>
