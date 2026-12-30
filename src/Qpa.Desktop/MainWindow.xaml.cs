@@ -39,6 +39,10 @@ public partial class MainWindow : Window
     private double _textDragOffsetX;
     private double _textDragOffsetY;
     private bool _syncingImageControls;
+    private bool _scaleEditActive;
+    private bool _toneEditActive;
+    private List<PrintImageItem> _scaleEditTargets = new();
+    private List<PrintImageItem> _toneEditTargets = new();
     private System.Windows.Threading.DispatcherTimer? _tonePreviewTimer;
 
     public MainWindow() : this(null) { }
@@ -918,18 +922,54 @@ public partial class MainWindow : Window
         _syncingImageControls = false;
     }
 
+    private void ImageScaleSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _scaleEditTargets = GetSelectedImages();
+        foreach (var item in _scaleEditTargets) item.BeginTransformChange();
+        _scaleEditActive = true;
+    }
+
+    private void ImageScaleSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _scaleEditActive = false;
+        _scaleEditTargets.Clear();
+    }
+
     private void ImageScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_syncingImageControls || !IsLoaded) return;
-        foreach (var item in GetSelectedImages()) item.SetScale(ImageScaleSlider.Value / 100.0);
+        var targets = _scaleEditActive ? _scaleEditTargets : GetSelectedImages();
+        foreach (var item in targets)
+        {
+            if (_scaleEditActive) item.SetScaleDuringTransform(ImageScaleSlider.Value / 100.0);
+            else item.SetScale(ImageScaleSlider.Value / 100.0);
+        }
         ImageScaleValueText.Text = $"{ImageScaleSlider.Value:0}%";
         RenderPreview();
+    }
+
+    private void ToneSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _toneEditTargets = GetSelectedImages();
+        foreach (var item in _toneEditTargets) item.BeginToneChange();
+        _toneEditActive = true;
+    }
+
+    private void ToneSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _toneEditActive = false;
+        _toneEditTargets.Clear();
     }
 
     private void ToneSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_syncingImageControls || !IsLoaded) return;
-        foreach (var item in GetSelectedImages()) item.SetTone(BrightnessSlider.Value, ContrastSlider.Value);
+        var toneTargets = _toneEditActive ? _toneEditTargets : GetSelectedImages();
+        foreach (var item in toneTargets)
+        {
+            if (_toneEditActive) item.SetToneDuringTransform(BrightnessSlider.Value, ContrastSlider.Value);
+            else item.SetTone(BrightnessSlider.Value, ContrastSlider.Value);
+        }
         BrightnessValueText.Text = $"{BrightnessSlider.Value:0}";
         ContrastValueText.Text = $"{ContrastSlider.Value:0.00}×";
         _tonePreviewTimer ??= new System.Windows.Threading.DispatcherTimer
