@@ -15,6 +15,7 @@ public sealed class PrintImageItem : INotifyPropertyChanged
     private double _contrast = 1.0;
     private double _offsetX;
     private double _offsetY;
+    private int _orderNumber;
     private sealed record EditState(BitmapSource Image, double Scale, double Brightness, double Contrast, double OffsetX, double OffsetY);
     private readonly Stack<EditState> _undo = new();
     private readonly Stack<EditState> _redo = new();
@@ -54,6 +55,14 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public string Path { get; }
     public string Name { get; }
+    public int OrderNumber => _orderNumber;
+
+    public void SetOrderNumber(int value)
+    {
+        if (_orderNumber == value) return;
+        _orderNumber = value;
+        OnPropertyChanged(nameof(OrderNumber));
+    }
     public BitmapSource Original { get; }
 
     public BitmapSource Current
@@ -123,7 +132,7 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public void SetScale(double value)
     {
-        value = Math.Clamp(value, 0.25, 2.0);
+        value = Math.Clamp(value, 0.10, 4.0);
         if (Math.Abs(_scale - value) < 0.0001) return;
         SaveUndo();
         _scale = value;
@@ -153,7 +162,7 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     public void SetScaleDuringTransform(double value)
     {
-        _scale = Math.Clamp(value, 0.25, 2.0);
+        _scale = Math.Clamp(value, 0.10, 4.0);
         OnPropertyChanged(nameof(Scale));
     }
 
@@ -196,7 +205,7 @@ public sealed class PrintImageItem : INotifyPropertyChanged
 
     private static BitmapSource MakeThumbnail(BitmapSource source)
     {
-        var scale = Math.Min(1.0, 112.0 / Math.Max(source.PixelWidth, source.PixelHeight));
+        var scale = Math.Min(1.0, 180.0 / Math.Max(source.PixelWidth, source.PixelHeight));
         var transformed = new TransformedBitmap(source, new System.Windows.Media.ScaleTransform(scale, scale));
         transformed.Freeze();
         return transformed;
