@@ -139,6 +139,18 @@ public sealed class PrintImageItem : INotifyPropertyChanged
         OnPropertyChanged(nameof(Scale));
     }
 
+    public void BeginToneChange() => SaveUndo();
+
+    public void SetToneDuringTransform(double brightness, double contrast)
+    {
+        _brightness = Math.Clamp(brightness, -100, 100);
+        _contrast = Math.Clamp(contrast, 0.5, 2.0);
+        _toneAdjusted = null;
+        _grayscaleCurrent = null;
+        OnPropertyChanged(nameof(Brightness));
+        OnPropertyChanged(nameof(Contrast));
+    }
+
     public void SetTone(double brightness, double contrast)
     {
         brightness = Math.Clamp(brightness, -100, 100);
