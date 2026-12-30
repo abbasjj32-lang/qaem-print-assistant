@@ -76,8 +76,9 @@ internal static class DocumentCorrection
             (float)Math.Clamp(p.X, 0, source.PixelWidth - 1),
             (float)Math.Clamp(p.Y, 0, source.PixelHeight - 1))).ToArray();
 
-        var area = Math.Abs(Cv2.ContourArea(points.Select(p => new OpenCvSharp.Point(p.X, p.Y)).ToArray()));
-        if (area < source.PixelWidth * (double)source.PixelHeight * 0.04)
+        var quad = points.Select(p => new OpenCvSharp.Point(p.X, p.Y)).ToArray();
+        var area = Math.Abs(Cv2.ContourArea(quad));
+        if (!Cv2.IsContourConvex(quad) || area < source.PixelWidth * (double)source.PixelHeight * 0.04)
             throw new InvalidOperationException("The selected page quadrilateral is too small. Move its four points around the full page.");
 
         var width = (int)Math.Round(Math.Max(Distance(points[0], points[1]), Distance(points[3], points[2])));
@@ -141,7 +142,7 @@ internal static class DocumentCorrection
             var sigma = Math.Clamp(Math.Min(source.PixelWidth, source.PixelHeight) / 22.0, 18.0, 90.0);
             Cv2.GaussianBlur(channels[0], background, new OpenCvSharp.Size(0, 0), sigma);
             using var safeBackground = new Mat();
-            Cv2.Max(background, new Scalar(32), safeBackground);
+            Cv2.Max(background, 32.0, safeBackground);
             using var flattened = new Mat();
             Cv2.Divide(channels[0], safeBackground, flattened, 232.0);
             using var smooth = new Mat();
