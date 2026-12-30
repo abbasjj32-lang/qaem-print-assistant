@@ -152,6 +152,7 @@ public partial class MainWindow : Window
     private async Task LoadFilesAsync(IEnumerable<string> paths)
     {
         var added = 0;
+        PrintImageItem? firstAddedItem = null;
         var candidates = paths
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -189,14 +190,10 @@ public partial class MainWindow : Window
 
                 StatusText.Text = $"Loading {Path.GetFileName(path)} ({index + 1} of {candidates.Length})…";
                 var image = await Task.Run(() => DecodeImage(path));
-                _images.Add(new PrintImageItem(path, image));
+                var newItem = new PrintImageItem(path, image);
+                _images.Add(newItem);
+                firstAddedItem ??= newItem;
                 added++;
-
-                if (_images.Count == 1)
-                    ImagesList.SelectedIndex = 0;
-
-                UpdateCounts();
-                RenderPreview();
             }
             catch (Exception ex)
             {
@@ -204,14 +201,24 @@ public partial class MainWindow : Window
             }
         }
 
-        if (_images.Count > 0 && ImagesList.SelectedIndex < 0)
+        // Import a batch with one final preview render instead of repainting after
+        // every file. Select the first new item so its controls and sheet are visible.
+        if (firstAddedItem is not null)
+        {
+            ImagesList.SelectedItems.Clear();
+            ImagesList.SelectedItem = firstAddedItem;
+            var selectedIndex = _images.IndexOf(firstAddedItem);
+            _pageIndex = Math.Max(0, selectedIndex) / Math.Max(1, ImagesPerPage);
+        }
+        else if (_images.Count > 0 && ImagesList.SelectedIndex < 0)
+        {
             ImagesList.SelectedIndex = 0;
+        }
 
-        _pageIndex = 0;
         UpdateCounts();
         RenderPreview();
         if (added > 0)
-            StatusText.Text = $"Added {added} image(s). Drag images on the page to position them, then print or save as PDF.";
+            StatusText.Text = $"Added {added} image(s). Drag the thumbnails to reorder; select a thumbnail to edit its document.";
     }
 
     private static string NormalizeShellPath(string argument)
