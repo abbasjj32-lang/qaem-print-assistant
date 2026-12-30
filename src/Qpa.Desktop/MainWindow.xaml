@@ -15,17 +15,17 @@
   </Border>
   <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1">
    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
-    <Button Style="{StaticResource QpaButton}" Click="AddImages_Click" ToolTip="Add one or more images" Content="＋  Add images"/ Tag="&#xE710;">
-    <Button Style="{StaticResource QpaButton}" Click="RemoveImage_Click" Content="Remove" ToolTip="Remove selected image(s)"/ Tag="&#xE74D;">
-    <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo" ToolTip="Undo (Ctrl+Z)"/ Tag="&#xE7A7;">
-    <Button Style="{StaticResource QpaButton}" Click="Redo_Click" Content="Redo" ToolTip="Redo (Ctrl+Y)"/ Tag="&#xE7A6;">
-    <Button Style="{StaticResource QpaButton}" Click="Poster_Click" Content="Poster / Tiling" ToolTip="Split an image across multiple sheets to make a large poster"/ Tag="&#xE8A5;">
-    <Button Style="{StaticResource QpaButton}" Click="Crop_Click" Content="Crop" ToolTip="Select and crop the chosen image"/ Tag="&#xE7A8;">
-    <Button Style="{StaticResource QpaButton}" Click="RotateSelected_Click" Content="Rotate selected" ToolTip="Rotate only the selected images (90°)"/ Tag="&#xE7AD;">
+    <Button Style="{StaticResource QpaButton}" Click="AddImages_Click" ToolTip="Add one or more images" Content="＋  Add images" Tag="&#xE710;"/>
+    <Button Style="{StaticResource QpaButton}" Click="RemoveImage_Click" Content="Remove" ToolTip="Remove selected image(s)" Tag="&#xE74D;"/>
+    <Button Style="{StaticResource QpaButton}" Click="Undo_Click" Content="Undo" ToolTip="Undo (Ctrl+Z)" Tag="&#xE7A7;"/>
+    <Button Style="{StaticResource QpaButton}" Click="Redo_Click" Content="Redo" ToolTip="Redo (Ctrl+Y)" Tag="&#xE7A6;"/>
+    <Button Style="{StaticResource QpaButton}" Click="Poster_Click" Content="Poster / Tiling" ToolTip="Split an image across multiple sheets to make a large poster" Tag="&#xE8A5;"/>
+    <Button Style="{StaticResource QpaButton}" Click="Crop_Click" Content="Crop" ToolTip="Select and crop the chosen image" Tag="&#xE7A8;"/>
+    <Button Style="{StaticResource QpaButton}" Click="RotateSelected_Click" Content="Rotate selected" ToolTip="Rotate only the selected images (90°)" Tag="&#xE7AD;"/>
     <Separator Margin="6,8"/>
-    <Button Style="{StaticResource QpaButton}" Click="ZoomOut_Click" Content="−" ToolTip="Zoom out"/ Tag="&#xE71A;">
-    <Button Style="{StaticResource QpaButton}" Click="ZoomFit_Click" Content="Fit" ToolTip="Show the full sheet in the preview"/ Tag="&#xE8A3;">
-    <Button Style="{StaticResource QpaButton}" Click="ZoomIn_Click" Content="＋" ToolTip="Zoom in"/ Tag="&#xE8A3;">
+    <Button Style="{StaticResource QpaButton}" Click="ZoomOut_Click" Content="−" ToolTip="Zoom out" Tag="&#xE71A;"/>
+    <Button Style="{StaticResource QpaButton}" Click="ZoomFit_Click" Content="Fit" ToolTip="Show the full sheet in the preview" Tag="&#xE8A3;"/>
+    <Button Style="{StaticResource QpaButton}" Click="ZoomIn_Click" Content="＋" ToolTip="Zoom in" Tag="&#xE8A3;"/>
    </StackPanel>
   </Border>
   <Grid Grid.Row="2" Margin="12">
@@ -43,9 +43,9 @@
    <Grid Grid.Column="1" Margin="4,0"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="40"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Border Background="#E9EEF3" CornerRadius="8" Padding="12" ClipToBounds="True"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"><Viewbox x:Name="PageViewbox" Stretch="Uniform" MaxWidth="520" MaxHeight="650"><Border x:Name="PageFrame" Background="White" BorderBrush="#C8D1DA" BorderThickness="1" Width="794" Height="1123"><Canvas x:Name="PageCanvas" Width="794" Height="1123" Background="White"/></Border></Viewbox></ScrollViewer></Border>
     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-     <Button Style="{StaticResource QpaButton}" Padding="8,4" Click="PreviousPage_Click" Content="‹" ToolTip="Previous page"/ Tag="&#xE76B;">
+     <Button Style="{StaticResource QpaButton}" Padding="8,4" Click="PreviousPage_Click" Content="‹" ToolTip="Previous page" Tag="&#xE76B;"/>
      <TextBlock x:Name="PageInfoText" Text="Page 0 of 0" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-     <Button Style="{StaticResource QpaButton}" Padding="8,4" Click="NextPage_Click" Content="›" ToolTip="Next page"/ Tag="&#xE76C;">
+     <Button Style="{StaticResource QpaButton}" Padding="8,4" Click="NextPage_Click" Content="›" ToolTip="Next page" Tag="&#xE76C;"/>
     </StackPanel>
     <Border x:Name="DuplexReviewPanel" Grid.Row="2" Height="86" Margin="0,2,0,0" Padding="5,3" Background="White" BorderBrush="#DCE3EA" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
      <DockPanel>
@@ -131,8 +131,8 @@
        <Slider x:Name="BrightnessSlider" Minimum="-100" Maximum="100" Value="0" TickFrequency="5" ValueChanged="ToneSlider_ValueChanged" PreviewMouseLeftButtonDown="ToneSlider_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="ToneSlider_PreviewMouseLeftButtonUp" Margin="0,0,0,5"/>
        <DockPanel Margin="0,4,0,3"><TextBlock Text="Contrast" FontSize="10" Foreground="{StaticResource MutedBrush}"/><TextBlock x:Name="ContrastValueText" DockPanel.Dock="Right" Text="1.00×" FontSize="10"/></DockPanel>
        <Slider x:Name="ContrastSlider" Minimum="0.5" Maximum="2" Value="1" TickFrequency="0.05" ValueChanged="ToneSlider_ValueChanged" PreviewMouseLeftButtonDown="ToneSlider_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="ToneSlider_PreviewMouseLeftButtonUp" Margin="0,0,0,8"/>
-       <Button Style="{StaticResource QpaButton}" Click="ResetImageControls_Click" HorizontalContentAlignment="Left" Content="Reset size and tone" ToolTip="Reset size, brightness and contrast"/ Tag="&#xE777;">
-       <Button Style="{StaticResource QpaButton}" Click="ResetAllEdits_Click" HorizontalContentAlignment="Left" Content="Restore original image" ToolTip="Undoable reset of all edits for selected image(s)"/ Tag="&#xE72C;">
+       <Button Style="{StaticResource QpaButton}" Click="ResetImageControls_Click" HorizontalContentAlignment="Left" Content="Reset size and tone" ToolTip="Reset size, brightness and contrast" Tag="&#xE777;"/>
+       <Button Style="{StaticResource QpaButton}" Click="ResetAllEdits_Click" HorizontalContentAlignment="Left" Content="Restore original image" ToolTip="Undoable reset of all edits for selected image(s)" Tag="&#xE72C;"/>
        <TextBlock Text="Drag the document on the page to position it. Rotate and crop from the top toolbar." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
       </StackPanel>
      </TabItem>
@@ -161,8 +161,8 @@
        <TextBox x:Name="OverlayTextBox" Height="50" Padding="7,5" TextWrapping="Wrap" AcceptsReturn="True" ToolTip="Enter text to place on the printed page"/>
        <TextBlock Text="Text size" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,2"/>
        <ComboBox x:Name="OverlaySizeCombo" SelectedIndex="2" SelectionChanged="Options_Changed"><ComboBoxItem Content="16 pt"/><ComboBoxItem Content="20 pt"/><ComboBoxItem Content="24 pt"/><ComboBoxItem Content="32 pt"/></ComboBox>
-       <Button Style="{StaticResource PrimaryButton}" Click="AddText_Click" Content="Add / Update text" Margin="0,8,0,0"/ Tag="&#xE8D2;">
-       <Button Style="{StaticResource QpaButton}" Click="ClearText_Click" HorizontalContentAlignment="Left" Content="Clear text"/ Tag="&#xE74D;">
+       <Button Style="{StaticResource PrimaryButton}" Click="AddText_Click" Content="Add / Update text" Margin="0,8,0,0" Tag="&#xE8D2;"/>
+       <Button Style="{StaticResource QpaButton}" Click="ClearText_Click" HorizontalContentAlignment="Left" Content="Clear text" Tag="&#xE74D;"/>
        <TextBlock Text="Drag the text block directly on the page to place it." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
       </StackPanel>
      </TabItem>
@@ -173,8 +173,8 @@
    <Grid Margin="14,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock x:Name="StatusText" Text="Ready — add images to begin." VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Style="{StaticResource QpaButton}" Click="SavePdf_Click" Padding="15,8" Content="Save as PDF"/ Tag="&#xE74E;">
-     <Button Style="{StaticResource PrimaryButton}" Click="Print_Click" Padding="20,8" Margin="7,3,0,3" Content="Print"/ Tag="&#xE749;">
+     <Button Style="{StaticResource QpaButton}" Click="SavePdf_Click" Padding="15,8" Content="Save as PDF" Tag="&#xE74E;"/>
+     <Button Style="{StaticResource PrimaryButton}" Click="Print_Click" Padding="20,8" Margin="7,3,0,3" Content="Print" Tag="&#xE749;"/>
     </StackPanel>
    </Grid>
   </Border>
