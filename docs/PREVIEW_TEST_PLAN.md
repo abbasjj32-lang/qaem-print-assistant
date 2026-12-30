@@ -1,91 +1,82 @@
-# QPA 0.3.0 Preview — Test Plan
+# QPA 0.4.0 Preview — Windows x64 Test Plan
 
-Build package version: `0.3.0-preview` (Windows x64).
+This is a hands-on preview test plan, not production certification. Test on a non-critical Windows 10/11 x64 machine first.
 
-This is a hands-on Windows preview test plan, not a production certification. Test on a
-non-critical Windows 10/11 x64 computer first.
+## Release scope
+- One-window handling for Explorer multi-select, including app-level forwarding/aggregation.
+- Numbered larger thumbnails with drag-and-drop print-order changes.
+- Direct quick print to the selected/default printer; separate Save as PDF flow.
+- Fit (preserve entire source) as the default image mode; Fill (crop to cover) as an explicit choice.
+- Independent paper orientation and image rotation; 10–400% image scaling and on-canvas handles.
+- Inline duplex-sheet review showing front/back page pairing.
+- Offline four-point perspective correction and document image cleanup filters.
+- Consistent Segoe MDL2 glyphs and modern Windows-style buttons in the main and utility dialogs.
 
-## Added in 0.3.0
-- Undo/redo history for image edits and page placement; Ctrl+Z, Ctrl+Y, and Ctrl+Shift+Z.
-- Restore selected images to their imported originals.
-- Compact Print, Image, Scan and Text tabs instead of one long print-settings scroll panel.
-- Page Fill and Fit modes, explicit paper orientation, and larger page coverage.
-- Direct resize and rotate handles on the selected document in the page preview.
-- Local-contrast text enhancement that preserves document colours.
-- OpenCV document boundary detection and perspective correction (automatic four-corner detection).
-- Selecting an item in the document list navigates the preview to the page containing it.
+## Installation and Explorer
+- [ ] Install over the previous QPA preview and confirm the same per-user application path is upgraded.
+- [ ] Select 3–10 different images in Explorer and use **Print with Qaem Print Assistant** once.
+- [ ] Confirm one QPA window appears and every selected image is loaded in the left list.
+- [ ] Repeat while QPA is already open; new images should be added to that same window rather than opening another editor.
+- [ ] Test file names with spaces, accented characters and non-Latin text.
+- [ ] Test images with duplicate paths and a mix of supported/unsupported formats.
+- [ ] Confirm uninstall removes the QPA Explorer context entries.
 
-## Supported input and output
-- Input: JPG/JPEG, PNG, BMP, TIFF, and GIF images.
-- PDF and Word/Office document rendering/import are not implemented in this preview.
-- Output: physical printer through Windows print services, or Microsoft Print to PDF.
-- Paper: A4, A5, and Letter in the main print workspace; poster mode also supports A3.
+## Image order and selection
+- [ ] Confirm thumbnails are larger and each has a visible sequence number.
+- [ ] Drag image 4 above image 2; confirm the numbers update and page preview sequence changes.
+- [ ] With duplex enabled, confirm the physical pairs also update after reordering.
+- [ ] Click a distant item in the left strip and verify the page preview navigates to the sheet containing it.
+- [ ] Use Ctrl/Shift to select multiple images and apply a batch filter; confirm the intended selection is affected.
 
-## Installation and Explorer integration
-- [ ] Install on Windows 10 x64 and Windows 11 x64.
-- [ ] Confirm Start Menu entry and optional desktop shortcut.
-- [ ] Right-click one image and choose **Print with Qaem Print Assistant**; confirm it opens with that image already loaded.
-- [ ] Select two or more images and use the same command; confirm one QPA window loads every selected image.
-- [ ] Test image-specific and generic context-menu entries.
-- [ ] Test file paths containing spaces and non-English characters.
-- [ ] Upgrade over the previous QPA preview; confirm it updates the same installation rather than creating a parallel app.
-- [ ] Uninstall and confirm QPA's Explorer commands are removed.
-- [ ] Confirm original image files are not moved or modified.
+## Fit, Fill, scale and rotation
+- [ ] Open a landscape image with portrait paper and **Fit entire document**; the full image must remain visible without side cropping.
+- [ ] Open a portrait image with landscape paper and verify the full source fits.
+- [ ] Switch to **Fill page** and confirm cropping is deliberate and visible in the preview.
+- [ ] Change paper orientation without rotating the source image.
+- [ ] Resize with the slider across small and large values; test 10%, 100%, 200% and 400%.
+- [ ] Drag the on-page resize grip and verify the image changes size; confirm one Ctrl+Z returns the previous size.
+- [ ] Rotate with the on-page handle and with the toolbar; confirm the paper orientation does not change.
+- [ ] Compare the preview against a saved PDF and a physical print.
 
-## Page preview and print geometry
-- [ ] Open a portrait image and confirm the entire paper is visible immediately without scrolling or zooming.
-- [ ] Open a landscape source image and verify Auto orientation follows it.
-- [ ] Set paper orientation to Portrait and Landscape independently of image rotation.
-- [ ] Select **Fill page** and verify the image covers the printable area while cropping overflow.
-- [ ] Select **Fit entire document** and verify the full image remains visible.
-- [ ] Change image scale with the slider and with the on-page resize grip.
-- [ ] Use the on-page rotate handle and confirm the rotation is recorded as one undoable edit.
-- [ ] Move an image on the page and compare preview, PDF, and physical print.
-- [ ] Import several images, click an image far down the left list, and verify preview navigates to its page and selects it.
-- [ ] Test 1/2/4/6/9 images per page and verify page count/order.
-- [ ] Compare PDF output with the preview for margins, image scale, orientation, cropping and text overlay.
+## Duplex front/back pairing
+- [ ] Select two-sided long edge and verify the in-window strip shows 1 front / 2 back, 3 / 4, 5 / 6, etc.
+- [ ] Select two-sided short edge and verify the same sheet pairing is shown.
+- [ ] Select one-sided printing and verify the strip collapses.
+- [ ] Test an odd page count; the last sheet should show a blank back.
+- [ ] Switch from 1-up to 2/4/6/9-up and verify pairings use actual printed pages, not raw image numbers.
+- [ ] Reorder images and verify thumbnails, page preview, and front/back pairing all agree.
+- [ ] On a physical duplex printer, confirm the driver flips on the selected edge.
 
-## Document scanning and filters
-- [ ] Use **Auto detect & straighten** on a photographed page with visible edges and a contrasting background.
-- [ ] Verify the four page boundaries are detected and perspective is corrected.
-- [ ] Test a rotated or skewed page and compare legibility before/after.
-- [ ] Test a page with no clear boundary; verify QPA explains that detection failed rather than applying a destructive crop.
-- [ ] Compare Auto Levels, adaptive document B&W, Auto-trim, contrast, grayscale, smart document correction, and local-contrast text enhancement.
-- [ ] Confirm every correction can be undone and the source file on disk remains unchanged.
-- [ ] Check that thin text, handwriting, diagrams, and coloured marks are not unintentionally removed.
+## Fast print workflow
+- [ ] Confirm the Windows default printer is preselected when it is available.
+- [ ] Press **Print** and verify the job is sent directly without an unnecessary second dialog.
+- [ ] Verify copies, paper, orientation, duplex and grayscale/colour choices reach the driver.
+- [ ] Select **Save as PDF** and confirm the Windows save prompt appears.
+- [ ] Compare page order and paper dimensions in the generated PDF.
 
-## Undo, redo and reset
-- [ ] Verify Ctrl+Z and Ctrl+Y after crop, rotation, filters, scale, tone and image placement.
-- [ ] Verify Ctrl+Shift+Z also redoes an edit.
-- [ ] Verify reset-to-original is undoable.
-- [ ] Verify text-entry fields retain their normal Ctrl+Z/Ctrl+Y behavior.
-- [ ] Verify edit history is independent per image and multi-select batch edits can be undone.
+## Offline document cleanup
+- [ ] Use automatic detection on a well-lit photographed page with a visible paper/background contrast.
+- [ ] Move all four corner handles manually and verify the corrected page follows the chosen quadrilateral.
+- [ ] Try auto detection on a low-contrast/occluded document; verify that the manual fallback is available.
+- [ ] Compare Clarify text, Reduce shadows, Denoise/sharpen, Trim margins, Auto levels, Clean B&W and Grayscale.
+- [ ] Test handwritten notes, fine serif text, stamps, coloured marks and diagrams for unwanted loss.
+- [ ] Verify every operation can be undone and source files on disk remain unchanged.
+- [ ] Use a deeply creased page; document what shadow reduction can and cannot remove. Do not expect physical crease reconstruction.
+- [ ] Test a low-resolution source; verify sharpening does not falsely create readable details.
 
-## Compact workspace and keyboard
-- [ ] Verify Print, Image, Scan and Text tabs fit without a vertical scroll bar.
-- [ ] Verify printer, copies, paper, orientation, duplex and colour settings remain available.
-- [ ] Hover toolbar and scan actions; verify tooltips explain their purpose and shortcuts.
-- [ ] Test Ctrl+O (add images), Ctrl+P (print), Ctrl+0 (fit page), Ctrl+R (rotate), Ctrl+Z and Ctrl+Y.
+## Undo, usability and stability
+- [ ] Verify Ctrl+Z / Ctrl+Y for crop, perspective correction, filters, scale, tone, rotation and placement.
+- [ ] Verify slider dragging is one undo step, not many.
+- [ ] Confirm normal Ctrl+Z remains available inside text fields.
+- [ ] Confirm every visible action button has a Windows glyph and a useful hover tooltip.
+- [ ] Confirm Print, Image, Scan and Text controls remain compact and do not require excessive scrolling.
+- [ ] Leave a large batch loaded and adjust the tone/size sliders; confirm the UI remains responsive and duplex previews update after editing pauses.
+- [ ] Verify no unexpected second QPA window or image duplicates appear during repeated Explorer launches.
 
-## Poster / tiling
-- [ ] Open Poster / Tiling for a selected image.
-- [ ] Enter a known poster size and verify row/column and sheet count.
-- [ ] Change paper size, orientation, and overlap; verify recalculation.
-- [ ] Print to PDF and confirm sheet order, labels, and registration marks.
-- [ ] Assemble a physical sample and verify scale and alignment.
+## Known limitations
+- This preview does not include PDF/Word rendering, OCR/editable text recovery, an offline generative AI model, AI super-resolution, object removal, or guaranteed physical crease reconstruction.
+- Document edge detection and enhancement are deterministic local computer-vision operations; results vary with image quality and background contrast.
+- A successful CI build proves compilation/package creation only. Explorer integration, image quality, printer margins and physical duplex output still require device-level testing.
+- Production licensing, publisher code signing and a full replacement of all third-party applications' private print dialogs are not included.
 
-## Printer controls
-- [ ] Confirm printer discovery and selected printer.
-- [ ] Test copies and duplex modes on a printer that supports duplex.
-- [ ] Compare actual output with the preview; note any driver-specific margins or scaling.
-
-## Known preview limitations
-- Online 16-digit activation, production licensing, and publisher code signing are not included.
-- PDF and Word/Office input are not rendered as editable source documents.
-- Automatic document correction is a classical local computer-vision pipeline; it is not AI and may fail on low-contrast or heavily occluded documents.
-- Manual four-corner adjustment, shadow reconstruction, crease repair, object removal, advanced upscaling and template editor are not included.
-- Physical printer compatibility and poster alignment require device-level testing.
-- Universal replacement of Ctrl+P in unrelated applications is not supported.
-
-Report the QPA version, Windows edition/build, printer model/driver, test step, and result to
-**abbasjj@ymail.com**. Do not send private images or licence codes.
+Record QPA version, Windows build, printer model/driver, test steps and results. Do not send private images or activation codes.

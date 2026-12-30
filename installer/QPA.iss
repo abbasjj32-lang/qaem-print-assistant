@@ -1,9 +1,9 @@
 #ifndef AppVersion
-#define AppVersion "0.3.0-preview"
+#define AppVersion "0.4.0-preview"
 #endif
 #define AppName "Qaem Print Assistant"
 #define AppExe "QPA.exe"
-#define AppFileVersion "0.3.0.0"
+#define AppFileVersion "0.4.0.0"
 
 [Setup]
 AppId={{A7A7A19A-6A2B-4A44-9E9B-2B6D8045C1F1}
@@ -46,7 +46,8 @@ Name: "{autoprograms}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; Image-specific verb plus generic file fallback. Player mode passes selected paths through the selected-file argument.
+; Explorer Player verb exposes arbitrary multi-selection. QPA's single-instance
+; named-pipe bridge combines any per-item shell activations into one editing window.
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"

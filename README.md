@@ -5,7 +5,7 @@
 
 Qaem Print Assistant (QPA) is a planned commercial desktop utility for Windows 10 and Windows 11. It is designed to make everyday image printing fast and predictable through a compact, live-preview dialog that feels at home in Windows.
 
-> **Project status:** An installable Windows x64 preview is available. Preview 0.3.0 adds page Fill/Fit modes, compact task tabs, direct on-page resizing, automatic document edge detection, perspective correction, local-contrast text enhancement, direct on-page resize/rotate handles, compact task tabs and undo/redo history. This preview still requires hands-on Windows and printer validation. It is not yet a production or commercial release; licensing, code signing, advanced restoration, and physical-printer validation remain outstanding.
+> **Project status:** QPA 0.4.0 is an installable Windows x64 preview focused on quick batch printing, duplex-sheet review, on-page image sizing/rotation and offline document cleanup. The build is CI-verified; Explorer behaviour, image-quality results and physical printer output still require hands-on Windows testing. It is not a production or commercial release.
 
 ## Product at a glance
 
@@ -105,4 +105,14 @@ The latest Windows x64 preview installer, portable package, and SHA-256 checksum
 
 ## Current release state
 
-The repository contains an installable WPF preview. The current 0.2.0 preview supports JPG/JPEG, PNG, BMP, TIFF, and GIF imports; Explorer context-menu launch; multi-image pages; draggable per-image placement; 25–200% per-image scaling; manual brightness/contrast; crop and rotation; poster tiling; printer selection; and PDF/physical print output. PDF/Office document rendering is not included. Preview builds are for user testing only. Online activation, publisher code signing, advanced AI restoration/upscaling, and a full template editor are not part of this preview. A production release requires Windows/printer testing, a live licensing service, code signing, privacy/EULA review, and installer verification.
+The latest development line is **0.4.0 Preview**. It focuses on reducing everyday print friction:
+
+- Explorer multi-select is aggregated into one QPA window, including when Windows starts multiple shell activations.
+- The left document strip uses larger numbered thumbnails that can be dragged to reorder the print sequence.
+- Normal **Print** sends directly to the selected/default printer; **Save as PDF** remains a separate save workflow.
+- **Fit entire document** is the default and preserves the full source. **Fill page** is an explicit crop-to-cover choice.
+- Per-image sizing supports 10–400%; on-page handles provide direct resize and 90° rotation.
+- Duplex mode shows front/back page pairings in the main workspace: 1/2, 3/4, 5/6, and so on.
+- Offline document tools include four-corner detection with manual adjustment, perspective correction, local text contrast, shadow/fold shading reduction, denoising/sharpening, blank-margin trimming, grayscale and adaptive black-and-white.
+
+These scan tools use local deterministic computer vision, not generative AI. They can reduce noise and uneven lighting, but cannot reliably restore missing source detail or physically reconstruct every crease. PDF/Word document import, OCR/editable-text recovery, offline generative AI, super-resolution and production licensing are not included in this preview.

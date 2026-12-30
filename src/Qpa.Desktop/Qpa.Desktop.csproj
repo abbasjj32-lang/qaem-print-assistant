@@ -8,9 +8,9 @@
     <AssemblyName>QPA</AssemblyName>
     <RootNamespace>Qaem.PrintAssistant</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.3.0</Version>
-    <AssemblyVersion>0.3.0.0</AssemblyVersion>
-    <FileVersion>0.3.0.0</FileVersion>
+    <Version>0.4.0</Version>
+    <AssemblyVersion>0.4.0.0</AssemblyVersion>
+    <FileVersion>0.4.0.0</FileVersion>
     <Product>Qaem Print Assistant</Product>
     <Company>Qaem System</Company>
     <Description>Smart document preparation and print workspace.</Description>
