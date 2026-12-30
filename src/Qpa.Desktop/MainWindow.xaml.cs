@@ -321,13 +321,75 @@ public partial class MainWindow : Window
     private async void Rotate_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(source => Rotate(source, 90), "Rotated image(s).");
 
-    private async void AutoDocument_Click(object sender, RoutedEventArgs e) =>
-        await ApplyToTargetsAsync(DocumentCorrection.DetectAndRectify,
-            "Document edges detected and perspective corrected. Review the result before printing.");
+    private async void AutoDocument_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = GetTargets().ToList();
+        if (targets.Count == 0)
+        {
+            MessageBox.Show(this, "Select a document first.", "Smart scan", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (targets.Count > 1)
+        {
+            await ApplyToTargetsAsync(DocumentCorrection.DetectAndRectify,
+                "Detected page edges and corrected perspective for the selected documents.");
+            return;
+        }
+
+        var item = targets[0];
+        try
+        {
+            Point[] corners;
+            var detected = true;
+            try
+            {
+                StatusText.Text = $"Detecting page boundary: {item.Name}…";
+                corners = await Task.Run(() => DocumentCorrection.DetectCorners(item.Current));
+            }
+            catch
+            {
+                // The user can still place the four corner handles manually.
+                corners =
+                [
+                    new Point(0, 0),
+                    new Point(item.Current.PixelWidth - 1, 0),
+                    new Point(item.Current.PixelWidth - 1, item.Current.PixelHeight - 1),
+                    new Point(0, item.Current.PixelHeight - 1)
+                ];
+                detected = false;
+            }
+
+            var editor = new PerspectiveCorrectionWindow(item.Current, corners, detected) { Owner = this };
+            if (editor.ShowDialog() == true && editor.CorrectedImage is not null)
+            {
+                item.Apply(editor.CorrectedImage);
+                RenderPreview();
+                StatusText.Text = $"Four-point perspective correction applied to {item.Name}. Use Ctrl+Z to undo.";
+            }
+            else
+            {
+                StatusText.Text = "Perspective correction cancelled; the source image was not changed.";
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Smart scan", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusText.Text = "Document correction could not be applied.";
+        }
+    }
 
     private async void AutoEnhanceDocument_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(DocumentCorrection.EnhanceTextAndBackground,
             "Local contrast and text clarity enhanced. Review the result before printing.");
+
+    private async void ReduceShadows_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.ReduceShadowsAndFoldShading,
+            "Reduced uneven lighting and fold shadows. Strong physical creases may remain.");
+
+    private async void DenoiseAndSharpen_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.DenoiseAndSharpen,
+            "Reduced image noise and applied restrained sharpening. Review fine details before printing.");
 
     private async void Grayscale_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(ToGrayscale, "Converted image(s) to grayscale.");
@@ -336,7 +398,7 @@ public partial class MainWindow : Window
         await ApplyToTargetsAsync(source => AdjustContrast(source, 1.22), "Improved contrast.");
 
     private async void AutoTrim_Click(object sender, RoutedEventArgs e) =>
-        await ApplyToTargetsAsync(TrimUniformBorders, "Trimmed detected uniform borders.");
+        await ApplyToTargetsAsync(DocumentCorrection.TrimBlankMargins, "Trimmed blank outer margins while retaining a safety border.");
 
     private async void AutoLevels_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(AutoLevels, "Applied automatic tonal levels. Review the result before printing.");
