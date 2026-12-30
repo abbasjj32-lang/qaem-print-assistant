@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Input;
 using System.Windows.Shapes;
 
 namespace Qaem.PrintAssistant;
@@ -17,13 +18,13 @@ public sealed class PerspectiveCorrectionWindow : Window
     {
         Stroke = new SolidColorBrush(Color.FromRgb(0, 120, 215)),
         StrokeThickness = 3,
+        IsClosed = true,
         Fill = new SolidColorBrush(Color.FromArgb(32, 0, 120, 215)),
         IsHitTestVisible = false
     };
     private readonly Thumb[] _handles = new Thumb[4];
     private readonly Point[] _canvasCorners = new Point[4];
     private readonly Rect _imageBounds;
-    private readonly string[] _labels = ["A  TL", "B  TR", "C  BR", "D  BL"];
 
     public BitmapSource? CorrectedImage { get; private set; }
 
