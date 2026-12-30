@@ -14,11 +14,10 @@ public sealed class PerspectiveCorrectionWindow : Window
     private readonly BitmapSource _source;
     private readonly Canvas _surface = new() { Width = 760, Height = 510, Background = new SolidColorBrush(Color.FromRgb(238, 242, 246)) };
     private readonly Image _image = new() { Stretch = Stretch.Fill };
-    private readonly Polyline _outline = new()
+    private readonly Polygon _outline = new()
     {
         Stroke = new SolidColorBrush(Color.FromRgb(0, 120, 215)),
         StrokeThickness = 3,
-        IsClosed = true,
         Fill = new SolidColorBrush(Color.FromArgb(32, 0, 120, 215)),
         IsHitTestVisible = false
     };
