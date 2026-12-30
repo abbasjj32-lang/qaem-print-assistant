@@ -1075,7 +1075,8 @@ public partial class MainWindow : Window
             {
                 var rotateButton = new Button
                 {
-                    Content = "↻",
+                    Content = "\uE7AD",
+                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
                     Width = 24,
                     Height = 24,
                     Padding = new Thickness(0),
@@ -1123,6 +1124,7 @@ public partial class MainWindow : Window
                 resizeGrip.DragCompleted += (_, _) =>
                 {
                     SyncImageControls();
+                    RenderPreview();
                     StatusText.Text = "Image resized on the page. Use Ctrl+Z to undo.";
                 };
                 imageContent.Children.Add(resizeGrip);
@@ -1168,6 +1170,14 @@ public partial class MainWindow : Window
     {
         if (sender is not Border cell || cell.Tag is not PrintImageItem item)
             return;
+
+        // Let the on-canvas rotate button and resize Thumb receive their own pointer gestures.
+        var source = e.OriginalSource as DependencyObject;
+        while (source is not null && !ReferenceEquals(source, cell))
+        {
+            if (source is Button or Thumb) return;
+            source = VisualTreeHelper.GetParent(source);
+        }
 
         _dragElement = cell;
         _dragItem = item;
