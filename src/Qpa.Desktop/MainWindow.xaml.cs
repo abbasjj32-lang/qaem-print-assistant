@@ -17,6 +17,7 @@ namespace Qaem.PrintAssistant;
 public partial class MainWindow : Window
 {
     private readonly ObservableCollection<PrintImageItem> _images = new();
+    private readonly ObservableCollection<DuplexSheetPreview> _duplexSheets = new();
     private readonly string[] _startupFiles;
     private Point _listDragStartPoint;
     private PrintImageItem? _listDragItem;
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
         _startupFiles = startupFiles?.ToArray() ?? Array.Empty<string>();
         InitializeComponent();
         ImagesList.ItemsSource = _images;
+        DuplexSheetList.ItemsSource = _duplexSheets;
     }
 
     public void QueueExternalFiles(IEnumerable<string> paths)
@@ -676,6 +678,157 @@ public partial class MainWindow : Window
     private void UpdateCounts()
     {
         ImageCountText.Text = $"{_images.Count} item(s)";
+        for (var i = 0; i < _images.Count; i++)
+            _images[i].SetOrderNumber(i + 1);
+    }
+
+    private void Duplex_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        RenderPreview();
+    }
+
+    private void UpdateDuplexReview()
+    {
+        if (DuplexReviewPanel is null || DuplexCombo is null) return;
+        var duplexEnabled = DuplexCombo.SelectedIndex is 2 or 3;
+        DuplexReviewPanel.Visibility = duplexEnabled ? Visibility.Visible : Visibility.Collapsed;
+        _duplexSheets.Clear();
+        if (!duplexEnabled) return;
+
+        var pageCount = GetPageCount();
+        for (var sheet = 0; sheet * 2 < pageCount; sheet++)
+        {
+            var front = sheet * 2;
+            var back = front + 1;
+            _duplexSheets.Add(new DuplexSheetPreview(
+                sheet + 1,
+                front + 1,
+                back < pageCount ? back + 1 : null,
+                RenderPageThumbnail(front),
+                back < pageCount ? RenderPageThumbnail(back) : CreateBlankPageThumbnail()));
+        }
+
+        DuplexSummaryText.Text = pageCount == 0
+            ? "No pages"
+            : string.Join("  ·  ", Enumerable.Range(0, (pageCount + 1) / 2)
+                .Select(i => $"{i * 2 + 1}/{(i * 2 + 2 <= pageCount ? i * 2 + 2 : "—")}"));
+    }
+
+    private BitmapSource CreateBlankPageThumbnail()
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(215, 222, 230)), 1), new Rect(0, 0, 58, 78));
+            dc.DrawText(new FormattedText("Blank", System.Globalization.CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 8, Brushes.Gray,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(16, 33));
+        }
+        var bitmap = new RenderTargetBitmap(58, 78, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    private BitmapSource RenderPageThumbnail(int pageIndex)
+    {
+        const int thumbWidth = 58;
+        const int thumbHeight = 78;
+        var paper = GetPaperSize();
+        var margin = 24.0;
+        var gap = 14.0;
+        var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
+        var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
+        var contentWidth = paper.Width - margin * 2;
+        var contentHeight = paper.Height - margin * 2;
+        var cellWidth = ImagesPerPage == 1 ? contentWidth : (contentWidth - gap * (columns - 1)) / columns;
+        var cellHeight = ImagesPerPage == 1 ? contentHeight : (contentHeight - gap * (rows - 1)) / rows;
+        var scaleX = thumbWidth / paper.Width;
+        var scaleY = thumbHeight / paper.Height;
+        var start = pageIndex * ImagesPerPage;
+
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(215, 222, 230)), 0.7),
+                new Rect(0, 0, thumbWidth, thumbHeight));
+
+            for (var index = 0; index < ImagesPerPage && start + index < _images.Count; index++)
+            {
+                var item = _images[start + index];
+                var row = index / columns;
+                var column = index % columns;
+                var baseLeft = ImagesPerPage == 1 ? margin : margin + column * (cellWidth + gap);
+                var baseTop = ImagesPerPage == 1 ? margin : margin + row * (cellHeight + gap);
+                var cell = new Rect(
+                    (baseLeft + item.OffsetX) * scaleX,
+                    (baseTop + item.OffsetY) * scaleY,
+                    cellWidth * item.Scale * scaleX,
+                    cellHeight * item.Scale * scaleY);
+                dc.PushClip(new RectangleGeometry(cell));
+                var bitmap = GetOutputBitmap(item);
+                var imageScale = GetImageStretch() == Stretch.UniformToFill
+                    ? Math.Max(cell.Width / bitmap.PixelWidth, cell.Height / bitmap.PixelHeight)
+                    : Math.Min(cell.Width / bitmap.PixelWidth, cell.Height / bitmap.PixelHeight);
+                var drawWidth = bitmap.PixelWidth * imageScale;
+                var drawHeight = bitmap.PixelHeight * imageScale;
+                var imageRect = new Rect(cell.Left + (cell.Width - drawWidth) / 2,
+                    cell.Top + (cell.Height - drawHeight) / 2, drawWidth, drawHeight);
+                dc.DrawImage(bitmap, imageRect);
+                dc.Pop();
+            }
+        }
+
+        var result = new RenderTargetBitmap(thumbWidth, thumbHeight, 96, 96, PixelFormats.Pbgra32);
+        result.Render(visual);
+        result.Freeze();
+        return result;
+    }
+
+    private void ImagesList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _listDragStartPoint = e.GetPosition(ImagesList);
+        _listDragItem = (e.OriginalSource as DependencyObject) is DependencyObject source
+            ? ItemsControl.ContainerFromElement(ImagesList, source) is ListBoxItem container
+                ? container.DataContext as PrintImageItem : null
+            : null;
+    }
+
+    private void ImagesList_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _listDragItem is null) return;
+        var current = e.GetPosition(ImagesList);
+        var delta = current - _listDragStartPoint;
+        if (Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance &&
+            Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance) return;
+
+        var dragged = _listDragItem;
+        _listDragItem = null;
+        DragDrop.DoDragDrop(ImagesList, dragged, DragDropEffects.Move);
+    }
+
+    private void ImagesList_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(PrintImageItem)) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void ImagesList_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(PrintImageItem)) || e.Data.GetData(typeof(PrintImageItem)) is not PrintImageItem dragged)
+            return;
+        var targetContainer = ItemsControl.ContainerFromElement(ImagesList, e.OriginalSource as DependencyObject) as ListBoxItem;
+        var target = targetContainer?.DataContext as PrintImageItem;
+        var oldIndex = _images.IndexOf(dragged);
+        var newIndex = target is null ? _images.Count - 1 : _images.IndexOf(target);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
+
+        _images.Move(oldIndex, newIndex);
+        ImagesList.SelectedItem = dragged;
+        UpdateCounts();
+        _pageIndex = _images.IndexOf(dragged) / Math.Max(1, ImagesPerPage);
+        RenderPreview();
+        StatusText.Text = "Print order updated. Duplex sheets now pair pages 1/2, 3/4, and so on.";
     }
 
     private BitmapSource GetOutputBitmap(PrintImageItem item) =>
@@ -761,6 +914,7 @@ public partial class MainWindow : Window
         {
             PageInfoText.Text = "Page 0 of 0";
             UpdateCounts();
+            UpdateDuplexReview();
             return;
         }
 
@@ -905,6 +1059,7 @@ public partial class MainWindow : Window
 
         PageInfoText.Text = $"Page {_pageIndex + 1} of {totalPages}";
         UpdateCounts();
+        UpdateDuplexReview();
     }
 
     private void ImageCell_MouseDown(object sender, MouseButtonEventArgs e)
