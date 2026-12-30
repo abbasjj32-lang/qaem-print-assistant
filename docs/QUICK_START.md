@@ -11,7 +11,7 @@ On Windows 11, the command may appear under **Show more options**. Select severa
 ## Everyday printing
 - Select one or more JPG, PNG, BMP, TIFF or GIF files in Explorer and choose **Print with Qaem Print Assistant**, or use **Add images** inside QPA.
 - The left strip shows a larger, numbered thumbnail for each image. Drag thumbnails up or down to change print order.
-- QPA selects the Windows default printer when available. In the Print tab, choose **QPA quick print** for direct printing, or **Windows print dialog** to open the standard Windows printer dialog each time you press **Print**. QPA remembers this choice for your Windows account; change it back at any time in the same menu.
+- QPA selects the Windows default printer when available. In the Print tab, choose **QPA quick print** for direct printing, or **Windows print dialog** to open the standard Windows printer dialog each time you press **Print**. QPA remembers this choice for your Windows account; change it back at any time in the same menu. The **Open empty Windows print dialog** command opens the native dialog without requiring an image or sending a job. After a successful physical print job, QPA closes by default; disable **Close QPA after sending a print job** to keep the workspace open.
 - When the Windows dialog is used, QPA carries the selected printer, supported paper size, copies, and duplex mode back into the job where the driver reports them. Custom driver paper sizes are passed to the printer even when they do not match one of QPA's built-in preview presets.
 - Set paper, portrait/landscape orientation, copies, one-sided/two-sided, colour or grayscale, and images per sheet in the compact Print tab.
 - **Save as PDF** continues to use Microsoft Print to PDF and opens the Windows save prompt.
@@ -39,10 +39,12 @@ Open the **Scan** tab for local processing tools:
 - **Clarify text** increases local luminance contrast while preserving page colour.
 - **Reduce shadows** estimates uneven lighting and fold shading.
 - **Denoise / sharpen** reduces colour noise and applies restrained edge sharpening.
+- **JPEG artifact cleanup** uses edge-preserving smoothing to reduce visible block noise and ringing around compressed text.
+- **Text document mode** combines JPEG cleanup, shadow flattening, local contrast enhancement and adaptive black-and-white conversion for a cleaner scan-like result.
 - **Trim margins** removes clearly blank outer margins while retaining a safety border.
 - **Auto levels**, **Clean B&W**, **Contrast** and **Grayscale** provide additional document output modes.
 
-All these operations run locally. They are classical image processing, not generative AI. Shadow reduction can make some fold shading less visible; it cannot promise removal of deep physical creases, reconstruct missing paper, or invent legible detail from a very poor photo. Inspect the preview before printing important documents.
+All these operations run locally. They are classical image processing, not generative AI. JPEG cleanup can reduce visible compression artefacts but cannot recover detail already discarded by compression. Text document mode can improve contrast and thresholding, but faint or missing characters may still be lost; always inspect the result before printing. Shadow reduction can make some fold shading less visible; it cannot promise removal of deep physical creases or reconstruct missing paper. Inspect the preview before printing important documents.
 
 ## Undo and keyboard
 - **Ctrl+Z**: undo the last edit.

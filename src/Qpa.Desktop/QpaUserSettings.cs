@@ -17,6 +17,8 @@ internal sealed class QpaUserSettings
 
     public bool UseWindowsPrintDialog { get; set; }
 
+    public bool CloseAfterPrint { get; set; } = true;
+
     public static QpaUserSettings Load()
     {
         try

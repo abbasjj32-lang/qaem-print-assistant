@@ -113,6 +113,6 @@ The latest development line is **0.4.0 Preview**. It focuses on reducing everyda
 - **Fit entire document** is the default and preserves the full source. **Fill page** is an explicit crop-to-cover choice.
 - Per-image sizing supports 10–400%; on-page handles provide direct resize and 90° rotation.
 - Duplex mode shows front/back page pairings in the main workspace: 1/2, 3/4, 5/6, and so on.
-- Offline document tools include four-corner detection with manual adjustment, perspective correction, local text contrast, shadow/fold shading reduction, denoising/sharpening, blank-margin trimming, grayscale and adaptive black-and-white.
+- Offline document tools include four-corner detection with manual adjustment, perspective correction, local text contrast, shadow/fold shading reduction, denoising/sharpening, JPEG artefact cleanup, a text-document cleanup pipeline, blank-margin trimming, grayscale and adaptive black-and-white.
 
-These scan tools use local deterministic computer vision, not generative AI. They can reduce noise and uneven lighting, but cannot reliably restore missing source detail or physically reconstruct every crease. PDF/Word document import, OCR/editable-text recovery, offline generative AI, super-resolution and production licensing are not included in this preview.
+These scan tools use local deterministic computer vision, not generative AI. JPEG cleanup and text mode can reduce visible compression noise and improve document readability, but cannot reliably restore detail discarded by compression or physically reconstruct every crease. PDF/Word document import, OCR/editable-text recovery, offline generative AI, super-resolution and production licensing are not included in this preview.

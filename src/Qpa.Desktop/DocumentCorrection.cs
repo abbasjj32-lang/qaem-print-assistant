@@ -173,6 +173,22 @@ internal static class DocumentCorrection
         return ToBitmapSource(sharpened, source.DpiX, source.DpiY);
     }
 
+    /// <summary>
+    /// Reduces visible JPEG block noise and ringing with edge-preserving smoothing.
+    /// This is a conservative cleanup pass; it cannot recreate detail lost to compression.
+    /// </summary>
+    public static BitmapSource ReduceJpegArtifacts(BitmapSource source)
+    {
+        using var bgr = ToBgr(source);
+        using var bilateral = new Mat();
+        Cv2.BilateralFilter(bgr, bilateral, 5, 26, 4);
+        using var denoised = new Mat();
+        Cv2.FastNlMeansDenoisingColored(bilateral, denoised, 2.5f, 2.5f, 7, 21);
+        using var blended = new Mat();
+        Cv2.AddWeighted(bgr, 0.28, denoised, 0.72, 0, blended);
+        return ToBitmapSource(blended, source.DpiX, source.DpiY);
+    }
+
     /// <summary>Trims only clearly blank outer rows/columns and leaves a safety border around content.</summary>
     public static BitmapSource TrimBlankMargins(BitmapSource source)
     {

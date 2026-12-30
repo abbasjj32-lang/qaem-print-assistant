@@ -122,6 +122,8 @@
          <ComboBoxItem Content="QPA quick print"/>
          <ComboBoxItem Content="Windows print dialog"/>
         </ComboBox>
+        <CheckBox x:Name="CloseAfterPrintCheckBox" Content="Close QPA after sending a print job" Margin="1,6,0,2" FontSize="10" IsChecked="True"/>
+        <Button Style="{StaticResource QpaButton}" Click="OpenWindowsDialog_Click" Content="Open empty Windows print dialog" Tag="&#xE749;" HorizontalContentAlignment="Left" ToolTip="Open Windows printer settings without requiring an image or sending a job"/>
        </StackPanel>
        <TextBlock Grid.Row="6" Text="The preview is the print layout. Use the Image and Scan tabs for document editing." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,8,0,0"/>
       </Grid>
@@ -149,10 +151,12 @@
        <TextBlock Text="Offline document tools" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,3"/>
        <TextBlock Text="Correct the page first, then clean the image. All changes are reversible." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,7"/>
        <Button Style="{StaticResource PrimaryButton}" Click="AutoDocument_Click" Tag="&#xE8A9;" Content="Detect edges &amp; adjust 4 points" ToolTip="Find the page boundary, then move all four corner handles before correction" Height="36" HorizontalContentAlignment="Left"/>
-       <UniformGrid Columns="2" Rows="4">
+       <UniformGrid Columns="2" Rows="5">
         <Button Style="{StaticResource QpaButton}" Click="AutoEnhanceDocument_Click" Tag="&#xE706;" Content="Clarify text" FontSize="11" Padding="6,5" ToolTip="Local contrast enhancement while preserving colour"/>
         <Button Style="{StaticResource QpaButton}" Click="ReduceShadows_Click" Tag="&#xE793;" Content="Reduce shadows" FontSize="11" Padding="6,5" ToolTip="Flatten uneven lighting and reduce fold shading"/>
         <Button Style="{StaticResource QpaButton}" Click="DenoiseAndSharpen_Click" Tag="&#xE8D4;" Content="Denoise / sharpen" FontSize="11" Padding="6,5" ToolTip="Reduce noise and restore edge clarity"/>
+        <Button Style="{StaticResource QpaButton}" Click="ReduceJpegArtifacts_Click" Tag="&#xE7C3;" Content="JPEG artifact cleanup" FontSize="11" Padding="6,5" ToolTip="Reduce block noise and ringing around compressed image text"/>
+        <Button Style="{StaticResource QpaButton}" Click="CleanTextDocument_Click" Tag="&#xE8A5;" Content="Text document mode" FontSize="11" Padding="6,5" ToolTip="Reduce JPEG noise, flatten lighting, clarify text and create a clean black-and-white document"/>
         <Button Style="{StaticResource QpaButton}" Click="AutoTrim_Click" Tag="&#xE8A5;" Content="Trim margins" FontSize="11" Padding="6,5" ToolTip="Remove clearly blank borders without cutting close to content"/>
         <Button Style="{StaticResource QpaButton}" Click="AutoLevels_Click" Tag="&#xE9D9;" Content="Auto levels" FontSize="11" Padding="6,5"/>
         <Button Style="{StaticResource QpaButton}" Click="DocumentBinarize_Click" Tag="&#xE8D6;" Content="Clean B&amp;W" FontSize="11" Padding="6,5"/>

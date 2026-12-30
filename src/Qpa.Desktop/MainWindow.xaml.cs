@@ -64,6 +64,8 @@ public partial class MainWindow : Window
         _loadingPreferences = true;
         PrintModeCombo.SelectedIndex = _userSettings.UseWindowsPrintDialog ? 1 : 0;
         PrintModeCombo.SelectionChanged += PrintMode_Changed;
+        CloseAfterPrintCheckBox.IsChecked = _userSettings.CloseAfterPrint;
+        CloseAfterPrintCheckBox.Click += CloseAfterPrint_Changed;
         _loadingPreferences = false;
     }
 
@@ -440,6 +442,18 @@ public partial class MainWindow : Window
     private async void DenoiseAndSharpen_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(DocumentCorrection.DenoiseAndSharpen,
             "Reduced image noise and applied restrained sharpening. Review fine details before printing.");
+
+    private async void ReduceJpegArtifacts_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.ReduceJpegArtifacts,
+            "Reduced visible JPEG block noise and ringing. Inspect small text for detail loss.");
+
+    private async void CleanTextDocument_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(source =>
+            AdaptiveDocumentBlackWhite(
+                DocumentCorrection.EnhanceTextAndBackground(
+                    DocumentCorrection.ReduceShadowsAndFoldShading(
+                        DocumentCorrection.ReduceJpegArtifacts(source)))),
+            "Applied the text-document cleanup pipeline. Review faint characters before printing.");
 
     private async void Grayscale_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(ToGrayscale, "Converted image(s) to grayscale.");
@@ -1374,6 +1388,40 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenWindowsDialog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dialog = new PrintDialog();
+            if ((PrinterCombo.SelectedItem as ComboBoxItem)?.Tag is PrintQueue queue)
+                dialog.PrintQueue = queue;
+
+            var pageSize = GetPaperSize();
+            dialog.PrintTicket = new PrintTicket
+            {
+                PageMediaSize = new PageMediaSize(pageSize.Width, pageSize.Height),
+                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait
+            };
+
+            // This is intentionally a standalone, empty Windows dialog. It lets users
+            // inspect driver capabilities without creating or sending a print job.
+            dialog.ShowDialog();
+            StatusText.Text = "Windows print dialog closed. No document was sent.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"The Windows print dialog could not be opened.\\n\\n{ex.Message}",
+                "Print dialog", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void CloseAfterPrint_Changed(object sender, RoutedEventArgs e)
+    {
+        _userSettings.CloseAfterPrint = CloseAfterPrintCheckBox.IsChecked == true;
+        if (!_userSettings.TrySave(out var error))
+            StatusText.Text = $"Close-after-print preference could not be saved: {error}";
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e) =>
         RunPrint(saveAsPdf: false, showDriverDialog: PrintModeCombo.SelectedIndex == 1);
 
@@ -1477,6 +1525,8 @@ public partial class MainWindow : Window
                         ? "Print job sent. The Windows driver selected a custom paper size; the job uses that size."
                         : "Print job sent with the selected Windows printer and driver settings."
                     : "Sent directly to the selected printer.";
+            if (!saveAsPdf && _userSettings.CloseAfterPrint)
+                Dispatcher.BeginInvoke(new Action(Close));
         }
         catch (Exception ex)
         {
