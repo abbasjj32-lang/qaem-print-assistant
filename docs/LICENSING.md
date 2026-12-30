@@ -1,96 +1,130 @@
-# QPA — Licensing and Code Issuance Architecture
+# QPA — Serverless-first licensing and updates
 
-## Recommendation
-Do **not** create a public or customer-facing offline key-generator application.
-The 16-digit code is issued and validated by a private server-side licensing service.
-The QPA desktop program is only an activation client.
+## Decision
 
-For the initial manual-sales phase, use a small private web admin console (or a tightly
-controlled internal CLI) that calls the same licensing API. Later, qaemsystem.ir checkout
-will call that API after payment confirmation. There must be one licensing authority,
-not separate manual and automated systems.
+QPA must be commercially distributable before Qaem has dedicated servers, a hosted database,
+or an online licensing service. The first commercial release therefore uses **offline,
+digitally signed license files**. Public GitHub Releases can host installers and release
+metadata; GitHub is not used as a customer-license database.
 
-## Components
+This is a deliberate first phase, not a dead end. A future licensing API can be added
+without changing the print, image-processing, or document-layout engines.
 
-### Desktop activation client
-- Creates a random installation/request ID.
-- Builds an activation request containing request ID, product/edition, app version,
-  and a privacy-reviewed device-binding proof.
-- Sends the 16-digit code and request over HTTPS.
-- Shows states such as Not activated, Activating, Active, Offline grace, Revoked,
-  and Transfer required.
-- Stores only a signed entitlement/cache, protected with Windows DPAPI or equivalent.
-- Contains only the public verification key; never embeds an admin credential,
-  code-generation secret, or signing private key.
+## Phase 1 — offline activation (no server)
 
-### Licensing API
-- Validates the licence and device activation request.
-- Enforces the device limit (one device for the planned single-device licence).
-- Rate-limits attempts and records security/audit events.
-- Issues a signed entitlement token containing product, licence ID, device binding,
-  activation time, expiry/renewal policy, and permitted features.
-- Supports revoke, reissue, transfer, recovery, and support operations.
+### Customer workflow
 
-### Private operator console
-- Web-based and accessible only to authorised Qaem operators.
-- Strong authentication and MFA.
-- After payment confirmation, operator creates a licence, selects edition/term/device
-  limit, and receives the one-time 16-digit customer code.
-- Supports revoke/replace/extend/transfer with confirmation and audit history.
-- Never ships in the QPA installer and never becomes public.
+1. The customer opens **License / Activation** in QPA.
+2. QPA creates a local device key pair. The private key is protected by Windows DPAPI
+   and never leaves the customer's PC.
+3. QPA exports a small activation-request file containing product ID, app version,
+   a random request ID, and the device public-key fingerprint. It must not expose raw
+   hardware serial numbers.
+4. The customer sends that file to the publisher through the agreed sales/support channel.
+5. The publisher confirms payment manually and uses a separate private issuer utility
+   to sign a license file for that device.
+6. The customer imports the signed license file. QPA validates the signature using its
+   embedded public key and checks the device-key fingerprint.
+7. QPA stores the entitlement locally, protected with DPAPI.
 
-### Customer order flow (phase one)
-1. Customer emails **abbasjj@ymail.com** with the activation request shown by QPA.
-2. Operator replies with payment instructions.
-3. Operator independently confirms payment.
-4. Operator issues a single-device licence using the private admin console.
-5. The code is emailed to the customer.
-6. QPA submits it to the API; the API binds the device and returns a signed entitlement.
+No internet connection is required for activation or normal use after the license file
+has been issued.
 
-Payment addresses are never placed in the public repository. Verify all instructions via
-the official email channel.
+### Cryptographic design
 
-## Sixteen-digit code security
-Generate numeric codes on the server using a cryptographically secure random-number
-generator. A 16-digit code has a finite search space and is not sufficient by itself:
-combine it with strong online rate limits, one-time redemption rules, device binding,
-monitoring, and signed entitlements.
+- Use ECDSA P-256 with SHA-256 (or another reviewed asymmetric signature scheme).
+- The desktop app contains **only the public verification key**.
+- The private signing key exists only in the publisher's offline issuer environment.
+- The private key must never be committed, uploaded to GitHub, included in Actions
+  artifacts, copied into the installer, or sent to customers.
+- Sign a canonical, versioned payload containing:
+  - schema version and product identifier;
+  - unique license ID and edition;
+  - issue date and optional expiry date;
+  - device public-key fingerprint;
+  - permitted feature identifiers;
+  - optional customer/order reference that does not reveal sensitive payment data.
+- Reject unknown product IDs, malformed payloads, invalid signatures, and mismatched
+  device fingerprints.
+- Keep license parsing strict and versioned. Do not treat a local Boolean flag or an
+  unsigned JSON file as an activation.
 
-- Avoid sequential codes, timestamps, customer IDs, or predictable serial numbers.
-- Store a keyed hash or suitable one-way verification representation, not a plaintext
-  list of redeemable codes.
-- Display the code to the operator at issuance and do not log it.
-- Treat all client-reported hardware attributes as spoofable.
-- The server's signing private key belongs in a protected secret store/managed key service.
-- The desktop app contains only the public key for signature verification.
+### Publisher issuer utility
 
-The activation response is a signed entitlement, not a local success flag.
+A separate publisher-only command-line utility should:
+- create the signing key pair on the publisher's own trusted computer;
+- export the public key for embedding in the app;
+- keep the private key encrypted/protected by the operating system and backed up offline;
+- read a customer activation request and issue a signed license file;
+- support perpetual and time-limited licenses, editions, and feature entitlements;
+- validate inputs and show a confirmation summary before signing;
+- never log or retain unnecessary customer data.
 
-## Device binding and transfer
-Prefer a locally generated device key protected by the OS, with its public key registered
-on the server. Supplementary hardware signals, if used, must be privacy-reviewed,
-hashed/normalised, and tolerant of legitimate repairs. Never rely on one brittle raw
-hardware serial number. Provide an authenticated transfer path when a PC, motherboard,
-drive, or Windows installation is replaced.
+The issuer utility may be built from source in this repository, but the private key file
+must remain outside the repository and outside all automated build pipelines. Do not
+publish a production issuer binary or generate a production key until the publisher has
+chosen and secured the key-storage and backup location.
 
-## Offline grace
-After activation, allow a bounded offline grace period. Set its exact duration before
-release. Verify the signed local entitlement and device binding; do not rely on system
-time alone. Refresh on reconnect. Licence expiry/revocation must not delete customer
-files or templates.
+### Device changes and transfers
 
-## Why not a separate offline generator?
-A generator that signs codes locally exposes its secret if copied or reverse engineered.
-A tool that only produces random numbers cannot activate licences authoritatively.
-The safer path is:
+Offline licensing cannot provide immediate central revocation or enforce a live global
+device limit. A signed license can be bound to one device key, and a transfer can be
+handled manually by issuing a replacement for a new activation request. The publisher
+must document how many transfers are included and how recovery is handled after Windows
+reinstallation, motherboard replacement, or loss of the local DPAPI key.
 
-**Private admin console → Licensing API → Signed entitlement → QPA desktop client**
+Do not bind licenses to a single raw disk serial or other brittle hardware identifier.
+A device key protected by Windows is more privacy-preserving and tolerant of hardware
+repairs, but a Windows profile/OS reset may require a manual transfer.
 
-A private web console is preferable to a separate operator desktop app: it is easier to
-secure, audit, update, and connect to qaemsystem.ir. A temporary internal CLI is fine
-only if it calls the server and contains no signing secret.
+### Trial policy
 
-## Future checkout
-Authenticate payment webhooks, make order handling idempotent, mark an order paid
-server-side before issuing a licence, and prevent retries from issuing duplicates.
-Both manual and automated orders must use this same licensing API.
+A trial may be offered without a server, but its anti-tamper guarantees are weaker than
+online licensing. Local clock rollback, system restore, or reinstall can undermine a
+purely offline time limit. If a 14-day trial is used, store its state with DPAPI and
+detect obvious clock rollback; describe it as a reasonable deterrent, not an unbreakable
+security boundary. Do not block access to customer-created files when a trial expires.
+
+## Phase 2 — updates through public GitHub Releases
+
+- Use the repository's public GitHub Releases API as the update feed.
+- Stable builds check only the latest stable release. Preview builds may opt into
+  prereleases through an explicit user setting.
+- Network errors must never block startup, printing, or offline work.
+- Show the version, release notes, and a clear Download action.
+- Do not silently install updates. The user chooses when to download and run the installer.
+- Verify SHA-256 checksums before offering a downloaded installer for launch.
+- Do not embed GitHub tokens, private credentials, or signing secrets in QPA.
+- Never advertise a preview build as stable.
+
+## Phase 3 — optional online service
+
+When sales volume justifies hosting, add a licensing API for:
+- online redemption and one-time 16-digit activation codes;
+- central device counts and authenticated transfers;
+- revocation, reissue, renewals, and audit history;
+- payment integration and customer self-service.
+
+The API should issue the same signed entitlement format that QPA already validates.
+That keeps the desktop verification layer stable and avoids a rewrite.
+
+## Commercial release checklist
+
+- [ ] Publisher-generated signing key pair; private key stored and backed up offline.
+- [ ] Public verification key embedded in QPA.
+- [ ] Publisher-only issuer utility and documented issuance procedure.
+- [ ] Activation request export and signed-license import in QPA.
+- [ ] DPAPI-protected device key and entitlement storage.
+- [ ] Tests for valid, expired, altered, wrong-product, and wrong-device licenses.
+- [ ] Manual transfer/recovery procedure.
+- [ ] Trial policy and customer-facing wording approved.
+- [ ] GitHub update check, stable/preview separation, checksum verification.
+- [ ] EULA and privacy notice reviewed before sale.
+- [ ] Windows code-signing certificate considered for installer and executable reputation.
+
+## Important limitations
+
+Offline licensing cannot instantly revoke a license or maintain a globally authoritative
+device count. GitHub Releases is suitable for public application distribution, not private
+customer records. Code signing and license signing are different: a signed license does
+not make an unsigned Windows installer trusted by SmartScreen.
