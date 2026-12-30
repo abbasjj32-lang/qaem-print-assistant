@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private List<PrintImageItem> _scaleEditTargets = new();
     private List<PrintImageItem> _toneEditTargets = new();
     private System.Windows.Threading.DispatcherTimer? _tonePreviewTimer;
+    private System.Windows.Threading.DispatcherTimer? _duplexPreviewTimer;
 
     public MainWindow() : this(null) { }
 
@@ -787,10 +788,40 @@ public partial class MainWindow : Window
         if (DuplexReviewPanel is null || DuplexCombo is null) return;
         var duplexEnabled = DuplexCombo.SelectedIndex is 2 or 3;
         DuplexReviewPanel.Visibility = duplexEnabled ? Visibility.Visible : Visibility.Collapsed;
-        _duplexSheets.Clear();
-        if (!duplexEnabled) return;
+        if (!duplexEnabled)
+        {
+            _duplexPreviewTimer?.Stop();
+            _duplexSheets.Clear();
+            DuplexSummaryText.Text = "One-sided printing";
+            return;
+        }
+
+        // The main page remains immediate. Refresh the miniature front/back sheets
+        // only after the user pauses editing, preventing repeated thumbnail rendering
+        // while resizing, adjusting tone, or dragging print order.
+        var pageCount = GetPageCount();
+        DuplexSummaryText.Text = pageCount == 0
+            ? "No pages"
+            : string.Join("  ·  ", Enumerable.Range(0, (pageCount + 1) / 2)
+                .Select(i => $"{i * 2 + 1}/{(i * 2 + 2 <= pageCount ? i * 2 + 2 : "—")}"));
+
+        _duplexPreviewTimer ??= new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(220)
+        };
+        _duplexPreviewTimer.Stop();
+        _duplexPreviewTimer.Tick -= DuplexPreviewTimer_Tick;
+        _duplexPreviewTimer.Tick += DuplexPreviewTimer_Tick;
+        _duplexPreviewTimer.Start();
+    }
+
+    private void DuplexPreviewTimer_Tick(object? sender, EventArgs e)
+    {
+        _duplexPreviewTimer?.Stop();
+        if (DuplexCombo.SelectedIndex is not (2 or 3)) return;
 
         var pageCount = GetPageCount();
+        _duplexSheets.Clear();
         for (var sheet = 0; sheet * 2 < pageCount; sheet++)
         {
             var front = sheet * 2;
@@ -802,11 +833,6 @@ public partial class MainWindow : Window
                 RenderPageThumbnail(front),
                 back < pageCount ? RenderPageThumbnail(back) : CreateBlankPageThumbnail()));
         }
-
-        DuplexSummaryText.Text = pageCount == 0
-            ? "No pages"
-            : string.Join("  ·  ", Enumerable.Range(0, (pageCount + 1) / 2)
-                .Select(i => $"{i * 2 + 1}/{(i * 2 + 2 <= pageCount ? i * 2 + 2 : "—")}"));
     }
 
     private BitmapSource CreateBlankPageThumbnail()
