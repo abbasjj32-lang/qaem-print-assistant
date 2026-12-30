@@ -1,3 +1,4 @@
+using System.Windows;
 using OpenCvSharp;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
