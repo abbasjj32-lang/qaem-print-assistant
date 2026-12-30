@@ -47,6 +47,8 @@ public partial class MainWindow : Window
     private List<PrintImageItem> _toneEditTargets = new();
     private System.Windows.Threading.DispatcherTimer? _tonePreviewTimer;
     private System.Windows.Threading.DispatcherTimer? _duplexPreviewTimer;
+    private readonly QpaUserSettings _userSettings;
+    private bool _loadingPreferences;
 
     public MainWindow() : this(null) { }
 
@@ -56,6 +58,13 @@ public partial class MainWindow : Window
         InitializeComponent();
         ImagesList.ItemsSource = _images;
         DuplexSheetList.ItemsSource = _duplexSheets;
+
+        // User preferences are kept per Windows account and can be changed at any time.
+        _userSettings = QpaUserSettings.Load();
+        _loadingPreferences = true;
+        PrintModeCombo.SelectedIndex = _userSettings.UseWindowsPrintDialog ? 1 : 0;
+        PrintModeCombo.SelectionChanged += PrintMode_Changed;
+        _loadingPreferences = false;
     }
 
     public void QueueExternalFiles(IEnumerable<string> paths)
@@ -1348,7 +1357,25 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false, showDriverDialog: false);
+    private void PrintMode_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingPreferences) return;
+
+        _userSettings.UseWindowsPrintDialog = PrintModeCombo.SelectedIndex == 1;
+        if (_userSettings.TrySave(out var error))
+        {
+            StatusText.Text = _userSettings.UseWindowsPrintDialog
+                ? "Windows print dialog enabled. This choice will be remembered."
+                : "QPA quick print enabled. This choice will be remembered.";
+        }
+        else
+        {
+            StatusText.Text = $"Print mode changed for this session, but could not be saved: {error}";
+        }
+    }
+
+    private void Print_Click(object sender, RoutedEventArgs e) =>
+        RunPrint(saveAsPdf: false, showDriverDialog: PrintModeCombo.SelectedIndex == 1);
 
     private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true, showDriverDialog: true);
 
@@ -1364,13 +1391,15 @@ public partial class MainWindow : Window
         try
         {
             var dialog = new PrintDialog();
-            if (PrinterCombo.SelectedItem is not ComboBoxItem selectedPrinter || selectedPrinter.Tag is not PrintQueue selectedQueue)
+            var selectedQueue = (PrinterCombo.SelectedItem as ComboBoxItem)?.Tag as PrintQueue;
+            if (selectedQueue is not null)
+                dialog.PrintQueue = selectedQueue;
+            else if (!saveAsPdf && !showDriverDialog)
             {
                 MessageBox.Show(this, "Choose an available printer first.", "Printer required",
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            dialog.PrintQueue = selectedQueue;
 
             if (saveAsPdf)
             {
@@ -1405,12 +1434,48 @@ public partial class MainWindow : Window
 
             if ((saveAsPdf || showDriverDialog) && dialog.ShowDialog() != true) return;
 
+            var customDriverPaper = false;
+            if (!saveAsPdf && showDriverDialog)
+            {
+                // Carry the printer selected in the Windows dialog back into QPA.
+                if (dialog.PrintQueue is { } chosenQueue)
+                {
+                    var matchingItem = PrinterCombo.Items.Cast<ComboBoxItem>()
+                        .FirstOrDefault(item => string.Equals((item.Tag as PrintQueue)?.Name,
+                            chosenQueue.Name, StringComparison.OrdinalIgnoreCase));
+                    if (matchingItem is not null)
+                        PrinterCombo.SelectedItem = matchingItem;
+                }
+
+                // Use the accepted driver media size for the actual job, not only the
+                // pre-dialog QPA paper preset.
+                var acceptedTicket = dialog.PrintTicket;
+                pageSize = GetAcceptedPageSize(acceptedTicket, pageSize);
+                customDriverPaper = !SyncPaperControlsFromDriver(pageSize);
+
+                if (acceptedTicket?.CopyCount is int acceptedCopies && acceptedCopies > 0)
+                    CopiesBox.Text = Math.Clamp(acceptedCopies, 1, 99).ToString();
+
+                if (acceptedTicket?.Duplexing is Duplexing acceptedDuplex)
+                {
+                    DuplexCombo.SelectedIndex = acceptedDuplex switch
+                    {
+                        Duplexing.OneSided => 1,
+                        Duplexing.TwoSidedLongEdge => 2,
+                        Duplexing.TwoSidedShortEdge => 3,
+                        _ => 0
+                    };
+                }
+            }
+
             var document = BuildDocument(pageSize.Width, pageSize.Height);
             dialog.PrintDocument(document.DocumentPaginator, saveAsPdf ? "Qaem Print Assistant PDF" : "Qaem Print Assistant");
             StatusText.Text = saveAsPdf
                 ? "PDF job sent. Follow the Microsoft Print to PDF save prompt."
                 : showDriverDialog
-                    ? "Print job sent with the selected driver settings."
+                    ? customDriverPaper
+                        ? "Print job sent. The Windows driver selected a custom paper size; the job uses that size."
+                        : "Print job sent with the selected Windows printer and driver settings."
                     : "Sent directly to the selected printer.";
         }
         catch (Exception ex)
@@ -1419,6 +1484,41 @@ public partial class MainWindow : Window
                 "Print error", MessageBoxButton.OK, MessageBoxImage.Error);
             StatusText.Text = "Print failed. Check the selected printer and driver.";
         }
+    }
+
+    private static (double Width, double Height) GetAcceptedPageSize(
+        PrintTicket? ticket, (double Width, double Height) fallback)
+    {
+        var mediaSize = ticket?.PageMediaSize;
+        if (mediaSize is null || mediaSize.Width is not double width ||
+            mediaSize.Height is not double height || width < 1 || height < 1)
+            return fallback;
+
+        if (ticket?.PageOrientation == PageOrientation.Landscape && width < height)
+            return (height, width);
+        if (ticket?.PageOrientation == PageOrientation.Portrait && width > height)
+            return (height, width);
+        return (width, height);
+    }
+
+    private bool SyncPaperControlsFromDriver((double Width, double Height) pageSize)
+    {
+        var width = Math.Min(pageSize.Width, pageSize.Height);
+        var height = Math.Max(pageSize.Width, pageSize.Height);
+        var paperIndex =
+            Math.Abs(width - 794) < 8 && Math.Abs(height - 1123) < 8 ? 0 :
+            Math.Abs(width - 559) < 8 && Math.Abs(height - 794) < 8 ? 1 :
+            Math.Abs(width - 816) < 8 && Math.Abs(height - 1056) < 8 ? 2 : -1;
+
+        if (paperIndex < 0)
+        {
+            OrientationCombo.SelectedIndex = pageSize.Width > pageSize.Height ? 2 : 1;
+            return false;
+        }
+
+        PaperCombo.SelectedIndex = paperIndex;
+        OrientationCombo.SelectedIndex = pageSize.Width > pageSize.Height ? 2 : 1;
+        return true;
     }
 
     private FixedDocument BuildDocument(double pageWidth, double pageHeight)

@@ -87,7 +87,8 @@
       <Grid Margin="4">
        <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
        </Grid.RowDefinitions>
        <StackPanel Grid.Row="0" Margin="0,0,0,8">
         <TextBlock Text="Printer" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
@@ -111,11 +112,18 @@
         <StackPanel><TextBlock Text="Images per sheet" FontSize="10" Foreground="{StaticResource MutedBrush}"/><ComboBox x:Name="LayoutCombo" SelectedIndex="0" SelectionChanged="Options_Changed"><ComboBoxItem Content="1 per page"/><ComboBoxItem Content="2 per sheet"/><ComboBoxItem Content="4 per page"/><ComboBoxItem Content="6 per page"/><ComboBoxItem Content="9 per page"/></ComboBox></StackPanel>
         <StackPanel Grid.Column="2"><TextBlock Text="Output" FontSize="10" Foreground="{StaticResource MutedBrush}"/><ComboBox x:Name="OutputCombo" SelectedIndex="0" SelectionChanged="Options_Changed"><ComboBoxItem Content="Grayscale"/><ComboBoxItem Content="Colour"/></ComboBox></StackPanel>
        </Grid>
-       <StackPanel Grid.Row="4">
+       <StackPanel Grid.Row="4" Margin="0,0,0,7">
         <TextBlock Text="Apply changes to" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
         <ComboBox x:Name="ApplyScopeCombo" SelectedIndex="1"><ComboBoxItem Content="All images"/><ComboBoxItem Content="Selected images"/></ComboBox>
        </StackPanel>
-       <TextBlock Grid.Row="5" Text="The preview is the print layout. Use the Image and Scan tabs for document editing." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,8,0,0"/>
+       <StackPanel Grid.Row="5" Margin="0,0,0,3">
+        <TextBlock Text="Print dialog" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+        <ComboBox x:Name="PrintModeCombo" SelectedIndex="0" ToolTip="Choose whether Print opens the standard Windows print dialog or uses QPA quick print">
+         <ComboBoxItem Content="QPA quick print"/>
+         <ComboBoxItem Content="Windows print dialog"/>
+        </ComboBox>
+       </StackPanel>
+       <TextBlock Grid.Row="6" Text="The preview is the print layout. Use the Image and Scan tabs for document editing." TextWrapping="Wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,8,0,0"/>
       </Grid>
      </TabItem>
      <TabItem Header="Image">

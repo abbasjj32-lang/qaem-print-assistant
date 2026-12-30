@@ -11,9 +11,10 @@ On Windows 11, the command may appear under **Show more options**. Select severa
 ## Everyday printing
 - Select one or more JPG, PNG, BMP, TIFF or GIF files in Explorer and choose **Print with Qaem Print Assistant**, or use **Add images** inside QPA.
 - The left strip shows a larger, numbered thumbnail for each image. Drag thumbnails up or down to change print order.
-- QPA selects the Windows default printer when available. The main **Print** action sends the job directly to that printer; it does not open a second printer dialog for the normal workflow.
+- QPA selects the Windows default printer when available. In the Print tab, choose **QPA quick print** for direct printing, or **Windows print dialog** to open the standard Windows printer dialog each time you press **Print**. QPA remembers this choice for your Windows account; change it back at any time in the same menu.
+- When the Windows dialog is used, QPA carries the selected printer, supported paper size, copies, and duplex mode back into the job where the driver reports them. Custom driver paper sizes are passed to the printer even when they do not match one of QPA's built-in preview presets.
 - Set paper, portrait/landscape orientation, copies, one-sided/two-sided, colour or grayscale, and images per sheet in the compact Print tab.
-- **Save as PDF** uses Microsoft Print to PDF and opens the Windows save prompt.
+- **Save as PDF** continues to use Microsoft Print to PDF and opens the Windows save prompt.
 
 ## Image size and page layout
 - The initial image mode is **Fit entire document**. It preserves the complete source, including landscape images on portrait paper; it does not crop the sides merely to fill the page.
