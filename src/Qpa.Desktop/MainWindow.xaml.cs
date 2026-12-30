@@ -17,6 +17,9 @@ namespace Qaem.PrintAssistant;
 public partial class MainWindow : Window
 {
     private readonly ObservableCollection<PrintImageItem> _images = new();
+    private readonly string[] _startupFiles;
+    private Point _listDragStartPoint;
+    private PrintImageItem? _listDragItem;
     private int _pageIndex;
     private double _previewZoom = 1.0;
     private Border? _dragElement;
@@ -37,16 +40,36 @@ public partial class MainWindow : Window
     private bool _syncingImageControls;
     private System.Windows.Threading.DispatcherTimer? _tonePreviewTimer;
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    public MainWindow(IEnumerable<string>? startupFiles)
     {
+        _startupFiles = startupFiles?.ToArray() ?? Array.Empty<string>();
         InitializeComponent();
         ImagesList.ItemsSource = _images;
+    }
+
+    public void QueueExternalFiles(IEnumerable<string> paths)
+    {
+        var incoming = paths.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+        Dispatcher.BeginInvoke(new Action(async () =>
+        {
+            await LoadFilesAsync(incoming);
+            ActivateFromExternalLaunch();
+        }));
+    }
+
+    public void ActivateFromExternalLaunch()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         PopulatePrinters();
-        var startupFiles = Environment.GetCommandLineArgs().Skip(1)
+        var startupFiles = _startupFiles
             .Select(NormalizeShellPath)
             .Where(argument => !string.IsNullOrWhiteSpace(argument));
         await LoadFilesAsync(startupFiles);
