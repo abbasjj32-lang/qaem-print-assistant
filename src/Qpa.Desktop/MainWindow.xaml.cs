@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<PrintImageItem> _images = new();
     private readonly ObservableCollection<DuplexSheetPreview> _duplexSheets = new();
     private readonly string[] _startupFiles;
+    private readonly List<string> _pendingExternalFiles = new();
+    private System.Windows.Threading.DispatcherTimer? _externalFilesTimer;
     private Point _listDragStartPoint;
     private PrintImageItem? _listDragItem;
     private int _pageIndex;
@@ -58,11 +60,30 @@ public partial class MainWindow : Window
     public void QueueExternalFiles(IEnumerable<string> paths)
     {
         var incoming = paths.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
-        Dispatcher.BeginInvoke(new Action(async () =>
+        Dispatcher.BeginInvoke(new Action(() =>
         {
-            await LoadFilesAsync(incoming);
-            ActivateFromExternalLaunch();
+            _pendingExternalFiles.AddRange(incoming);
+            _externalFilesTimer ??= new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(450)
+            };
+            _externalFilesTimer.Stop();
+            _externalFilesTimer.Tick -= ExternalFilesTimer_Tick;
+            _externalFilesTimer.Tick += ExternalFilesTimer_Tick;
+            _externalFilesTimer.Start();
         }));
+    }
+
+    private async void ExternalFilesTimer_Tick(object? sender, EventArgs e)
+    {
+        _externalFilesTimer?.Stop();
+        var batch = _pendingExternalFiles
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        _pendingExternalFiles.Clear();
+        if (batch.Length == 0) return;
+        await LoadFilesAsync(batch);
+        ActivateFromExternalLaunch();
     }
 
     public void ActivateFromExternalLaunch()
