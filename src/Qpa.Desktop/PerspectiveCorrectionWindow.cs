@@ -117,14 +117,14 @@ public sealed class PerspectiveCorrectionWindow : Window
         root.Children.Add(frame);
 
         var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
-        var cancel = new Button { Content = "Cancel", Tag = "\\uE711", MinWidth = 90, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Cancel", Tag = "\uE711", MinWidth = 90, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) };
         cancel.Click += (_, _) => { DialogResult = false; Close(); };
         DockPanel.SetDock(cancel, Dock.Right);
         footer.Children.Add(cancel);
         var apply = new Button
         {
             Content = "Correct perspective",
-            Tag = "\\uE8A9",
+            Tag = "\uE8A9",
             MinWidth = 160,
             Padding = new Thickness(16, 7, 16, 7),
             Background = new SolidColorBrush(Color.FromRgb(0, 103, 184)),
