@@ -87,7 +87,9 @@ public partial class MainWindow : Window
         try
         {
             PrinterCombo.Items.Clear();
-            foreach (var queue in new LocalPrintServer().GetPrintQueues())
+            var server = new LocalPrintServer();
+            var defaultPrinterName = server.DefaultPrintQueue?.Name;
+            foreach (var queue in server.GetPrintQueues())
             {
                 try
                 {
@@ -97,7 +99,13 @@ public partial class MainWindow : Window
                 catch { /* Skip printers that are unavailable to this Windows account. */ }
             }
             if (PrinterCombo.Items.Count > 0)
-                PrinterCombo.SelectedIndex = 0;
+            {
+                var defaultIndex = PrinterCombo.Items.Cast<ComboBoxItem>()
+                    .Select((item, index) => new { item, index })
+                    .FirstOrDefault(x => string.Equals((x.item.Tag as PrintQueue)?.Name, defaultPrinterName,
+                        StringComparison.OrdinalIgnoreCase))?.index ?? 0;
+                PrinterCombo.SelectedIndex = defaultIndex;
+            }
             else
                 StatusText.Text = "No printers were found. Connect a printer or use Microsoft Print to PDF.";
         }
@@ -854,10 +862,9 @@ public partial class MainWindow : Window
     private void ImagesList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _listDragStartPoint = e.GetPosition(ImagesList);
-        _listDragItem = (e.OriginalSource as DependencyObject) is DependencyObject source
-            ? ItemsControl.ContainerFromElement(ImagesList, source) is ListBoxItem container
-                ? container.DataContext as PrintImageItem : null
-            : null;
+        var source = e.OriginalSource as DependencyObject;
+        var container = source is null ? null : ItemsControl.ContainerFromElement(ImagesList, source) as ListBoxItem;
+        _listDragItem = container?.DataContext as PrintImageItem;
     }
 
     private void ImagesList_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -1219,6 +1226,7 @@ public partial class MainWindow : Window
             _dragElement.ReleaseMouseCapture();
             _dragElement = null;
             _dragItem = null;
+            RenderPreview();
             StatusText.Text = "Image placement saved for this print job.";
         }
     }
@@ -1286,11 +1294,11 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false);
+    private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false, showDriverDialog: false);
 
-    private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true);
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true, showDriverDialog: true);
 
-    private void RunPrint(bool saveAsPdf)
+    private void RunPrint(bool saveAsPdf, bool showDriverDialog = false)
     {
         if (_images.Count == 0)
         {
@@ -1302,8 +1310,13 @@ public partial class MainWindow : Window
         try
         {
             var dialog = new PrintDialog();
-            if (PrinterCombo.SelectedItem is ComboBoxItem selectedPrinter && selectedPrinter.Tag is PrintQueue selectedQueue)
-                dialog.PrintQueue = selectedQueue;
+            if (PrinterCombo.SelectedItem is not ComboBoxItem selectedPrinter || selectedPrinter.Tag is not PrintQueue selectedQueue)
+            {
+                MessageBox.Show(this, "Choose an available printer first.", "Printer required",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            dialog.PrintQueue = selectedQueue;
 
             if (saveAsPdf)
             {
@@ -1336,13 +1349,15 @@ public partial class MainWindow : Window
                 };
             dialog.PrintTicket = ticket;
 
-            if (dialog.ShowDialog() != true) return;
+            if ((saveAsPdf || showDriverDialog) && dialog.ShowDialog() != true) return;
 
             var document = BuildDocument(pageSize.Width, pageSize.Height);
             dialog.PrintDocument(document.DocumentPaginator, saveAsPdf ? "Qaem Print Assistant PDF" : "Qaem Print Assistant");
             StatusText.Text = saveAsPdf
                 ? "PDF job sent. Follow the Microsoft Print to PDF save prompt."
-                : "Print job sent to the selected printer.";
+                : showDriverDialog
+                    ? "Print job sent with the selected driver settings."
+                    : "Sent directly to the selected printer.";
         }
         catch (Exception ex)
         {
