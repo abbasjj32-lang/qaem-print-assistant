@@ -2,8 +2,12 @@ name: QPA Preview Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   workflow_dispatch:
+
+concurrency:
+  group: qpa-preview-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

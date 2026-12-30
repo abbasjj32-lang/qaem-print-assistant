@@ -3,6 +3,13 @@
 This is a hands-on test plan for the first Windows preview. It is not a production
 certification checklist. Test on a non-critical Windows 10/11 x64 computer first.
 
+## Added in the QPA 0.2 feature preview
+- Poster / Tiling multi-sheet poster output.
+- Interactive crop, independent selected-image rotation, and preview zoom controls.
+- Printer selection, copies, and duplex preferences.
+- Auto levels and adaptive document black-and-white processing.
+- Explicit messaging for unsupported PDF/Office document import.
+
 ## Included in this preview
 - Native WPF desktop shell with a compact print-dialog layout.
 - Add multiple local JPG/JPEG, PNG, BMP, TIFF, and GIF images.
@@ -44,6 +51,23 @@ certification checklist. Test on a non-critical Windows 10/11 x64 computer first
 - [ ] Test portrait and landscape source images.
 - [ ] Drag an image around the page and confirm the same placement is printed and saved to PDF.\n- [ ] Add text, change its size, drag it, and confirm the overlay appears in the preview and output.\n- [ ] Test a very large image and a small/low-resolution image.
 - [ ] Test filenames containing spaces and non-English characters.
+
+## Editing and printer controls
+- [ ] Fit, zoom in, and zoom out the page preview; confirm scrollbars allow inspecting the enlarged page.
+- [ ] Crop one image using a drag selection; confirm only that image changes.
+- [ ] Rotate one selected image while other images remain unchanged.
+- [ ] Select multiple images and rotate them independently.
+- [ ] Confirm the default edit scope is Selected images and All images is an explicit choice.
+- [ ] Confirm printer list populates and the chosen printer receives the job.
+- [ ] Test copies and each duplex mode on a printer that supports duplex; confirm unsupported settings are handled by the driver.
+
+## Poster / tiling tests
+- [ ] Open Poster / Tiling for a selected image.
+- [ ] Enter a known poster size and verify row/column and sheet count.
+- [ ] Change A4/A3/Letter and portrait/landscape; verify the count updates.
+- [ ] Change overlap and verify adjacent sheets include the shared image area.
+- [ ] Print to PDF and confirm sheet order, labels, and registration marks.
+- [ ] Assemble a physical sample and verify scale and alignment.
 
 ## Image correction tests
 - [ ] Rotate one selected image.

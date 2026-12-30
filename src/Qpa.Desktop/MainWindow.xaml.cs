@@ -17,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<PrintImageItem> _images = new();
     private int _pageIndex;
+    private double _previewZoom = 1.0;
     private Border? _dragElement;
     private PrintImageItem? _dragItem;
     private Point _dragStart;
@@ -41,8 +42,34 @@ public partial class MainWindow : Window
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        PopulatePrinters();
         await LoadFilesAsync(Environment.GetCommandLineArgs().Skip(1));
         RenderPreview();
+    }
+
+    private void PopulatePrinters()
+    {
+        try
+        {
+            PrinterCombo.Items.Clear();
+            foreach (var queue in new LocalPrintServer().GetPrintQueues())
+            {
+                try
+                {
+                    queue.Refresh();
+                    PrinterCombo.Items.Add(new ComboBoxItem { Content = queue.Name, Tag = queue });
+                }
+                catch { /* Skip printers that are unavailable to this Windows account. */ }
+            }
+            if (PrinterCombo.Items.Count > 0)
+                PrinterCombo.SelectedIndex = 0;
+            else
+                StatusText.Text = "No printers were found. Connect a printer or use Microsoft Print to PDF.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Printer discovery failed: {ex.Message}";
+        }
     }
 
     private async void AddImages_Click(object sender, RoutedEventArgs e)
@@ -72,6 +99,16 @@ public partial class MainWindow : Window
             {
                 if (!File.Exists(path) || _images.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase)))
                     continue;
+
+                var extension = Path.GetExtension(path).ToLowerInvariant();
+                var supported = extension is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".tif" or ".tiff" or ".gif";
+                if (!supported)
+                {
+                    StatusText.Text = extension is ".pdf" or ".doc" or ".docx" or ".rtf"
+                        ? $"Received {Path.GetFileName(path)}, but PDF/Office document rendering is not implemented yet. Add an image file instead."
+                        : $"Unsupported file type: {extension}. QPA currently imports JPG, PNG, BMP, TIFF, and GIF.";
+                    continue;
+                }
 
                 var info = new FileInfo(path);
                 if (info.Length <= 0 || info.Length > 300L * 1024 * 1024)
@@ -242,6 +279,12 @@ public partial class MainWindow : Window
     private async void AutoTrim_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(TrimUniformBorders, "Trimmed detected uniform borders.");
 
+    private async void AutoLevels_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(AutoLevels, "Applied automatic tonal levels. Review the result before printing.");
+
+    private async void DocumentBinarize_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(AdaptiveDocumentBlackWhite, "Applied adaptive document black and white. Review fine details before printing.");
+
     private void Undo_Click(object sender, RoutedEventArgs e)
     {
         var changed = 0;
@@ -321,6 +364,101 @@ public partial class MainWindow : Window
 
         var result = BitmapSource.Create(converted.PixelWidth, converted.PixelHeight, converted.DpiX, converted.DpiY,
             PixelFormats.Bgra32, null, pixels, stride);
+        result.Freeze();
+        return result;
+    }
+
+    private static BitmapSource AutoLevels(BitmapSource source)
+    {
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var width = converted.PixelWidth;
+        var height = converted.PixelHeight;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        converted.CopyPixels(pixels, stride, 0);
+
+        var histogram = new int[256];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            var luma = (int)Math.Clamp(Math.Round(pixels[i + 2] * 0.299 + pixels[i + 1] * 0.587 + pixels[i] * 0.114), 0, 255);
+            histogram[luma]++;
+        }
+
+        var total = width * height;
+        var lowTarget = (int)(total * 0.01);
+        var highTarget = (int)(total * 0.99);
+        var cumulative = 0;
+        var low = 0;
+        var high = 255;
+        for (var i = 0; i < 256; i++)
+        {
+            cumulative += histogram[i];
+            if (cumulative >= lowTarget) { low = i; break; }
+        }
+        cumulative = 0;
+        for (var i = 0; i < 256; i++)
+        {
+            cumulative += histogram[i];
+            if (cumulative >= highTarget) { high = i; break; }
+        }
+        if (high - low < 24) return source;
+
+        var scale = 255.0 / (high - low);
+        for (var i = 0; i < pixels.Length; i += 4)
+            for (var channel = 0; channel < 3; channel++)
+                pixels[i + channel] = (byte)Math.Clamp((int)Math.Round((pixels[i + channel] - low) * scale), 0, 255);
+
+        var result = BitmapSource.Create(width, height, converted.DpiX, converted.DpiY, PixelFormats.Bgra32, null, pixels, stride);
+        result.Freeze();
+        return result;
+    }
+
+    private static BitmapSource AdaptiveDocumentBlackWhite(BitmapSource source)
+    {
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var width = converted.PixelWidth;
+        var height = converted.PixelHeight;
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        converted.CopyPixels(pixels, stride, 0);
+
+        var gray = new byte[width * height];
+        var integral = new long[(width + 1) * (height + 1)];
+        var integralWidth = width + 1;
+        for (var y = 0; y < height; y++)
+        {
+            long rowSum = 0;
+            for (var x = 0; x < width; x++)
+            {
+                var i = y * stride + x * 4;
+                var value = (byte)Math.Clamp((int)Math.Round(pixels[i + 2] * 0.299 + pixels[i + 1] * 0.587 + pixels[i] * 0.114), 0, 255);
+                gray[y * width + x] = value;
+                rowSum += value;
+                integral[(y + 1) * integralWidth + x + 1] = integral[y * integralWidth + x + 1] + rowSum;
+            }
+        }
+
+        const int radius = 15;
+        const double offset = 9;
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var x0 = Math.Max(0, x - radius);
+            var y0 = Math.Max(0, y - radius);
+            var x1 = Math.Min(width, x + radius + 1);
+            var y1 = Math.Min(height, y + radius + 1);
+            var sum = integral[y1 * integralWidth + x1] - integral[y0 * integralWidth + x1]
+                    - integral[y1 * integralWidth + x0] + integral[y0 * integralWidth + x0];
+            var count = (x1 - x0) * (y1 - y0);
+            var threshold = sum / (double)count - offset;
+            var value = gray[y * width + x] < threshold ? (byte)0 : (byte)255;
+            var i = y * stride + x * 4;
+            pixels[i] = value;
+            pixels[i + 1] = value;
+            pixels[i + 2] = value;
+        }
+
+        var result = BitmapSource.Create(width, height, converted.DpiX, converted.DpiY, PixelFormats.Bgra32, null, pixels, stride);
         result.Freeze();
         return result;
     }
@@ -565,6 +703,69 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Crop_Click(object sender, RoutedEventArgs e)
+    {
+        if (ImagesList.SelectedItem is not PrintImageItem item)
+        {
+            MessageBox.Show(this, "Select one image to crop.", "Crop image", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new CropImageWindow(item.Current) { Owner = this };
+        if (dialog.ShowDialog() == true && dialog.CroppedImage is not null)
+        {
+            item.Apply(dialog.CroppedImage);
+            RenderPreview();
+            StatusText.Text = $"Crop applied to {item.Name}. The original file is unchanged.";
+        }
+    }
+
+    private async void RotateSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = ImagesList.SelectedItems.Cast<PrintImageItem>().ToList();
+        if (selected.Count == 0 && ImagesList.SelectedItem is PrintImageItem current)
+            selected.Add(current);
+        if (selected.Count == 0)
+        {
+            MessageBox.Show(this, "Select one or more images first.", "Rotate images", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        foreach (var item in selected)
+        {
+            var rotated = await Task.Run(() => Rotate(item.Current, 90));
+            item.Apply(rotated);
+        }
+        RenderPreview();
+        StatusText.Text = $"Rotated {selected.Count} selected image(s) independently.";
+    }
+
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetPreviewZoom(_previewZoom + 0.15);
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetPreviewZoom(_previewZoom - 0.15);
+    private void ZoomFit_Click(object sender, RoutedEventArgs e) => SetPreviewZoom(1.0);
+
+    private void SetPreviewZoom(double zoom)
+    {
+        _previewZoom = Math.Clamp(zoom, 0.5, 2.5);
+        PageViewbox.MaxWidth = 520 * _previewZoom;
+        PageViewbox.MaxHeight = 650 * _previewZoom;
+        StatusText.Text = _previewZoom == 1.0 ? "Preview fitted to available space." : $"Preview zoom: {_previewZoom:P0}.";
+    }
+
+    private void Poster_Click(object sender, RoutedEventArgs e)
+    {
+        var item = ImagesList.SelectedItem as PrintImageItem ?? _images.FirstOrDefault();
+        if (item is null)
+        {
+            MessageBox.Show(this, "Add or select an image first.", "Qaem Print Assistant",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var window = new PosterTilingWindow(item.Current) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false);
 
     private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true);
@@ -581,6 +782,9 @@ public partial class MainWindow : Window
         try
         {
             var dialog = new PrintDialog();
+            if (PrinterCombo.SelectedItem is ComboBoxItem selectedPrinter && selectedPrinter.Tag is PrintQueue selectedQueue)
+                dialog.PrintQueue = selectedQueue;
+
             if (saveAsPdf)
             {
                 var pdfQueue = new LocalPrintServer().GetPrintQueues()
@@ -595,11 +799,22 @@ public partial class MainWindow : Window
             }
 
             var pageSize = GetPaperSize();
-            dialog.PrintTicket = new PrintTicket
+            var copies = int.TryParse(CopiesBox.Text, out var requestedCopies) ? Math.Clamp(requestedCopies, 1, 99) : 1;
+            var ticket = new PrintTicket
             {
                 PageMediaSize = new PageMediaSize(pageSize.Width, pageSize.Height),
-                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait
+                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait,
+                CopyCount = copies
             };
+            if (DuplexCombo.SelectedIndex > 0)
+                ticket.Duplexing = DuplexCombo.SelectedIndex switch
+                {
+                    1 => Duplexing.OneSided,
+                    2 => Duplexing.TwoSidedLongEdge,
+                    3 => Duplexing.TwoSidedShortEdge,
+                    _ => Duplexing.OneSided
+                };
+            dialog.PrintTicket = ticket;
 
             if (dialog.ShowDialog() != true) return;
 
