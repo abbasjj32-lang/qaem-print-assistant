@@ -19,7 +19,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        _instanceMutex = new Mutex(initiallyOwned: true, MutexName, out var isPrimary);
+        _instanceMutex = new Mutex(true, MutexName, out var isPrimary);
         if (!isPrimary)
         {
             var forwarded = await ForwardToPrimaryAsync(e.Args);
@@ -53,7 +53,7 @@ public partial class App : Application
                     PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
                 await pipe.WaitForConnectionAsync(cancellationToken);
-                using var reader = new StreamReader(pipe, Encoding.UTF8, detectEncodingFromByteOrderMarks: false,
+                using var reader = new StreamReader(pipe, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false,
                     bufferSize: 1024, leaveOpen: true);
                 var line = await reader.ReadLineAsync(cancellationToken);
                 var paths = string.IsNullOrWhiteSpace(line)
@@ -93,7 +93,7 @@ public partial class App : Application
                 await using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out,
                     PipeOptions.Asynchronous);
                 await client.ConnectAsync(400);
-                await using var writer = new StreamWriter(client, Encoding.UTF8, bufferSize: 1024, leaveOpen: true);
+                await using var writer = new StreamWriter(client, new UTF8Encoding(false), bufferSize: 1024, leaveOpen: true);
                 await writer.WriteLineAsync(message);
                 await writer.FlushAsync();
                 return true;
