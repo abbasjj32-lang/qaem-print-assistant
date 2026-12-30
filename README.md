@@ -19,7 +19,7 @@ Qaem Print Assistant (QPA) is a planned commercial desktop utility for Windows 1
 - **Ink-aware output:** Eco/Draft options and background/coverage reduction that preserve text readability, with a before-print preview.
 - **PDF output:** Export the designed pages to PDF with the selected paper size and layout.
 - **Templates:** Built-in layouts plus import/export of safe, declarative QPA template files.
-- **Commercial licensing:** Online activation using a unique 16-digit license code, with device binding and controlled recovery/transfer.
+- **Commercial licensing plan:** Serverless-first offline signed licenses for the first commercial phase; online activation can be added later when sales justify hosting.
 
 ## Design principles
 
@@ -63,14 +63,14 @@ The product is planned as independently testable modules:
 - **QPA.Printing** — printer discovery, page composition, print spooler integration, and PDF output.
 - **QPA.Imaging** — non-destructive image transforms and batch operations.
 - **QPA.Templates** — built-in and importable layout definitions.
-- **QPA.Licensing.Client** — activation UI, signed license state, and bounded offline grace.
+- **QPA.Licensing.Client** — offline activation requests, signed-license verification, device binding, and protected local entitlement storage.
 - **QPA.Integration** — File Explorer entry points and future ecosystem hooks.
 
-The licensing authority and code-issuance tools belong on the server side, not in the desktop executable. See [Licensing Architecture](docs/LICENSING.md).
+The first licensing phase does not require a server: the desktop app verifies signed offline license files, while a publisher-only issuer keeps the private signing key outside the public repository and build pipeline. Public GitHub Releases can host installers and update metadata, but not private customer records. See [Licensing Architecture](docs/LICENSING.md).
 
 ## Commercial licensing and source distribution
 
-QPA is a **proprietary commercial product**. This public repository is the product's public home for product information, brand assets, documentation, release notes, and support entry points. The production application source, signing material, license-signing keys, and private licensing administration service must remain in restricted repositories and secret stores.
+QPA is a **proprietary commercial product**. This public repository is the product's public home for product information, brand assets, documentation, release notes, and support entry points. Signing material and license-signing private keys must remain outside public repositories and automated build artifacts. Customer license records and any future private licensing administration service must remain in restricted storage.
 
 A public GitHub repository is readable by anyone. A proprietary notice does not technically prevent copying of visible source. Keeping the implementation and signing secrets private is therefore part of the product's protection model.
 
@@ -80,7 +80,7 @@ A public GitHub repository is readable by anyone. A proprietary notice does not 
 - License orders and support: [abbasjj@ymail.com](mailto:abbasjj@ymail.com)
 - Telegram: [@abbasjj32](https://t.me/abbasjj32)
 
-For the initial release, customers request a license by email. Payment instructions are provided in the reply, and license codes are issued manually after payment confirmation. Website checkout and payment automation are future integrations.
+For the initial release, customers request an activation file by email. Payment instructions are provided in the reply, and a signed license file is issued manually after payment confirmation. Website checkout and online license automation are future integrations.
 
 ## Search keywords
 
