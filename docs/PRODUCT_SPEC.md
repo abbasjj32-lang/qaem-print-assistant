@@ -118,3 +118,23 @@ Clean install/upgrade/uninstall, activation and transfer, multi-image input, phy
 print and PDF output, preview/output geometry, printer capability reporting,
 non-destructive editing, batch cancellation, low-memory tests, signed release artifacts,
 privacy notice, and EULA must all pass before a production release.
+
+
+## QPA 0.5 — Settings centre and differentiating workflows
+
+The next product milestone is tracked in [Issue #7](https://github.com/abbasjj32-lang/qaem-print-assistant/issues/7).
+
+### Professional settings centre
+Settings are organised into General, Printing, Workflow, Performance, Account & Licence, and About & Diagnostics. The settings window must provide search, contextual descriptions, persistent preferences, reset-to-defaults, and safe Apply/Cancel behaviour. The UI language selector must support Persian (fa-IR) with a complete right-to-left layout and English (en-US) with left-to-right layout. Language selection must apply consistently to navigation, dialogs, tooltips, status messages and accessibility names.
+
+The Printing category exposes two independent preferences: the default QPA print action (QPA quick print or the native Windows driver dialog), and whether QPA closes after a successfully submitted physical print job. The user can also open an empty native Windows print dialog for driver configuration. PDF export and failed/cancelled jobs must not trigger close-after-print. QPA may register as the default image print handler or Explorer command where Windows supports it; it must not claim to replace every application's private print dialog.
+
+The Account & Licence category displays the customer/registered name and licence metadata only when verified or explicitly entered. Activation codes are masked in normal views. No fabricated code, edition, expiry, or active status may be displayed. Offline activation request export and signed licence import become available only when the licensing client is implemented.
+
+### Differentiating capability 1: Print Readiness Inspector
+Before printing, inspect each output page for content outside printable bounds, clipping, low effective resolution, blank or near-blank pages, unusually large source files, likely readability problems, and mismatches between requested paper/duplex settings and driver capabilities. Present page-level findings with severity and safe suggested fixes. Never modify source images silently; user confirmation is required for any change.
+
+### Differentiating capability 2: Smart Job Recipes
+Allow users to save named, reusable print workflows covering paper, orientation, colour, fit/fill, layout, margins, copies, duplex, cleanup settings and per-job overrides. Suggest relevant recipes from file dimensions and content type, but always show the resulting preview and require explicit application. Recipes are portable declarative data, not executable scripts.
+
+These are planned QPA 0.5 requirements, not claims that the features are already implemented in QPA 0.4.0 Preview.
