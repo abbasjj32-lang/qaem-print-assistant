@@ -51,11 +51,11 @@ Name: "{autodesktop}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"; Tasks: 
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """"{app}\{#AppExe}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
-Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """"{app}\{#AppExe}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch Qaem Print Assistant"; Flags: postinstall nowait skipifsilent
