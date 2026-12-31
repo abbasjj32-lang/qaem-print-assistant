@@ -1,68 +1,66 @@
-# QPA 0.2.0 Preview — Quick Start
+# QPA 0.4.0 Preview — Quick Start
 
-## Install
+## Install and launch
 1. Download **QPA-Setup-win-x64.exe** from the latest preview release.
-2. Run the installer. This preview installs per user and does not require administrator
-   elevation in the normal case.
-3. Optionally select the desktop shortcut.
-4. After installation, the **Print with Qaem Print Assistant** command is registered for
-   image files in the current Windows user profile.
+2. Run the installer. QPA installs per user and upgrades the existing installation in place.
+3. Optionally create a desktop shortcut.
+4. The **Print with Qaem Print Assistant** Explorer command is registered for supported image files.
 
-On Windows 11, the command may be under **Show more options** depending on the Windows
-build and context-menu configuration.
+On Windows 11, the command may appear under **Show more options**. Select several images and invoke the command once. QPA should bring up one window containing the full batch. If Windows launches separate shell activations, QPA forwards them to the existing window and combines the files.
 
-## Start a print job
-- Select one or more images in File Explorer and right-click **Print with Qaem Print Assistant**;
-  or open QPA and use **Add images**.
-- Explorer selection should open one QPA window with all selected image files already loaded.
-- The application loads images in the background. The window remains responsive.
-- Choose A4, A5, or Letter.
-- Choose 1, 2, 4, 6, or 9 images per page. **2 per sheet (stacked)** places two imported images on one page.
-- Grayscale is the default output. Select Colour when needed.
+## Everyday printing
+- Select one or more JPG, PNG, BMP, TIFF or GIF files in Explorer and choose **Print with Qaem Print Assistant**, or use **Add images** inside QPA.
+- The left strip shows a larger, numbered thumbnail for each image. Drag thumbnails up or down to change print order.
+- QPA selects the Windows default printer when available. In the Print tab, choose **QPA quick print** for direct printing, or **Windows print dialog** to open the standard Windows printer dialog each time you press **Print**. QPA remembers this choice for your Windows account; change it back at any time in the same menu. The **Open empty Windows print dialog** command opens the native dialog without requiring an image or sending a job. After a successful physical print job, QPA closes by default; disable **Close QPA after sending a print job** to keep the workspace open.
+- When the Windows dialog is used, QPA carries the selected printer, supported paper size, copies, and duplex mode back into the job where the driver reports them. Custom driver paper sizes are passed to the printer even when they do not match one of QPA's built-in preview presets.
+- Set paper, portrait/landscape orientation, copies, one-sided/two-sided, colour or grayscale, and images per sheet in the compact Print tab.
+- **Save as PDF** continues to use Microsoft Print to PDF and opens the Windows save prompt.
 
-## Adjust the page
-- Drag an image on the page preview to move it. The same position is used for print/PDF.
-- Select one or more images, then use **Image size** to resize them independently from 25% to 200%.
-- Use **Brightness** and **Contrast** sliders for manual tonal adjustment. Adjustments are non-destructive; use **Reset size, brightness & contrast** to restore defaults.
-- For a single image per page, the first image determines automatic portrait/landscape
-  orientation.
-- Select All images or Selected images in Apply edits to.
-- Use Rotate 90°, Auto-trim borders, Auto Levels, Document B&W, or Convert to grayscale.
-- Use Undo adjustment to revert the last image operation.
-- Enter text under Text overlay, choose a size, then choose Add / Update text.
-- Drag the text overlay on the page to position it. Clear removes the overlay.
+## Image size and page layout
+- The initial image mode is **Fit entire document**. It preserves the complete source, including landscape images on portrait paper; it does not crop the sides merely to fill the page.
+- Choose **Fill page** only when you deliberately want the image to cover the printable area and accept cropping overflow.
+- Change paper orientation independently from rotating the image.
+- Select an image in the left strip to navigate to the page containing it and display its controls.
+- Adjust **Image size** from 10% to 400%, use the lower-right handle to resize directly on the page, or use the rotate handle for a 90° turn.
+- Drag the image on the page to position it. The same layout model is used by the preview and print/PDF document.
+- Adjust brightness and contrast as needed. Use Undo/Redo or **Restore original image** to reverse edits.
 
-## Supported input formats
+## Two-sided printing
+Choose **Two-sided — long edge** or **Two-sided — short edge** in the Print tab. A compact strip appears directly below the main page preview and shows the physical sheet pairings:
+- Sheet 1: page 1 front, page 2 back.
+- Sheet 2: page 3 front, page 4 back.
+- Sheet 3: page 5 front, page 6 back.
 
-QPA currently imports JPG/JPEG, PNG, BMP, TIFF, and GIF images. PDF and Word/Office document rendering is not yet supported; if a document is passed to the app, QPA reports that limitation rather than silently treating it as an image.
+The strip follows the current image order and page layout. Reordering thumbnails changes the page sequence and the pairings. An odd final page is shown with a blank reverse side.
 
-## Create a multi-sheet poster
-- Select an image in the image list, then choose **Poster / Tiling**.
-- Enter the final poster width and height in centimetres.
-- Choose A4, A3, or Letter and the sheet orientation.
-- Set the overlap in millimetres so adjacent sheets can be aligned and joined.
-- Review the full-poster grid and the selected sheet preview.
-- Choose **Print poster…** and select a printer. You can also select Microsoft Print to PDF in the Windows printer dialog.
+## Offline document cleanup
+Open the **Scan** tab for local processing tools:
+- **Detect edges & adjust 4 points** looks for the page boundary, then opens four draggable corners so you can correct imperfect automatic detection.
+- **Clarify text** increases local luminance contrast while preserving page colour.
+- **Reduce shadows** estimates uneven lighting and fold shading.
+- **Denoise / sharpen** reduces colour noise and applies restrained edge sharpening.
+- **JPEG artifact cleanup** uses edge-preserving smoothing to reduce visible block noise and ringing around compressed text.
+- **Text document mode** combines JPEG cleanup, shadow flattening, local contrast enhancement and adaptive black-and-white conversion for a cleaner scan-like result.
+- **Trim margins** removes clearly blank outer margins while retaining a safety border.
+- **Auto levels**, **Clean B&W**, **Contrast** and **Grayscale** provide additional document output modes.
 
-The poster is divided into sequential rows and columns. Each sheet includes a row/column label and registration marks. The printable content area uses a fixed safe margin; the printer driver may impose additional non-printable margins.
+All these operations run locally. They are classical image processing, not generative AI. JPEG cleanup can reduce visible compression artefacts but cannot recover detail already discarded by compression. Text document mode can improve contrast and thresholding, but faint or missing characters may still be lost; always inspect the result before printing. Shadow reduction can make some fold shading less visible; it cannot promise removal of deep physical creases or reconstruct missing paper. Inspect the preview before printing important documents.
 
-## Print or create a PDF
-- Select **Print** to open the Windows printer dialog and select the physical printer.
-- Select **Save as PDF** to target the Windows **Microsoft Print to PDF** queue.
-  Follow the Windows save prompt to choose the PDF path.
+## Undo and keyboard
+- **Ctrl+Z**: undo the last edit.
+- **Ctrl+Y** or **Ctrl+Shift+Z**: redo.
+- **Ctrl+O**: add images.
+- **Ctrl+P**: print to the selected printer.
+- **Ctrl+0**: fit the full sheet in the preview.
+- **Ctrl+R**: rotate the selected image.
 
-## Important preview limitations
-This is an early, unsigned x64 preview for hands-on testing. It does not yet include:
-- online 16-digit activation or a production licence service;
-- a publisher code-signing certificate or established SmartScreen reputation;
-- AI crease repair, object removal, or advanced AI upscaling;
-- freeform crop/resize handles, a user template editor, or full per-printer advanced controls;
-- native replacement of every application's Ctrl+P dialog.
+Text fields keep their normal text-editing undo behaviour.
 
-Auto-trim is a simple heuristic for uniform dark/light borders, not a document-restoration
-AI. Always inspect the preview before printing important material.
+## Other tools and limitations
+- **Crop** opens a manual crop editor.
+- **Poster / Tiling** splits one large image across multiple sheets.
+- PDF and Word/Office document import is not implemented in this preview.
+- OCR, editable text recovery, an offline generative AI model, model-based super-resolution and reliable physical crease reconstruction are not included.
+- Printer margins, duplex flipping and colour output depend on the installed driver and require validation on your own printer.
 
-## Uninstall
-Open **Settings → Apps → Installed apps**, select **Qaem Print Assistant**, and uninstall.
-The installer removes its per-user File Explorer command. Your original images are never
-modified by the preview.
+Original files on disk are not overwritten by QPA edits.

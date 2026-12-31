@@ -5,6 +5,7 @@ using System.IO;
 using System.Printing;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -16,6 +17,12 @@ namespace Qaem.PrintAssistant;
 public partial class MainWindow : Window
 {
     private readonly ObservableCollection<PrintImageItem> _images = new();
+    private readonly ObservableCollection<DuplexSheetPreview> _duplexSheets = new();
+    private readonly string[] _startupFiles;
+    private readonly List<string> _pendingExternalFiles = new();
+    private System.Windows.Threading.DispatcherTimer? _externalFilesTimer;
+    private Point _listDragStartPoint;
+    private PrintImageItem? _listDragItem;
     private int _pageIndex;
     private double _previewZoom = 1.0;
     private Border? _dragElement;
@@ -34,18 +41,74 @@ public partial class MainWindow : Window
     private double _textDragOffsetX;
     private double _textDragOffsetY;
     private bool _syncingImageControls;
+    private bool _scaleEditActive;
+    private bool _toneEditActive;
+    private List<PrintImageItem> _scaleEditTargets = new();
+    private List<PrintImageItem> _toneEditTargets = new();
     private System.Windows.Threading.DispatcherTimer? _tonePreviewTimer;
+    private System.Windows.Threading.DispatcherTimer? _duplexPreviewTimer;
+    private readonly QpaUserSettings _userSettings;
+    private bool _loadingPreferences;
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    public MainWindow(IEnumerable<string>? startupFiles)
     {
+        _startupFiles = startupFiles?.ToArray() ?? Array.Empty<string>();
         InitializeComponent();
         ImagesList.ItemsSource = _images;
+        DuplexSheetList.ItemsSource = _duplexSheets;
+
+        // User preferences are kept per Windows account and can be changed at any time.
+        _userSettings = QpaUserSettings.Load();
+        _loadingPreferences = true;
+        PrintModeCombo.SelectedIndex = _userSettings.UseWindowsPrintDialog ? 1 : 0;
+        PrintModeCombo.SelectionChanged += PrintMode_Changed;
+        CloseAfterPrintCheckBox.IsChecked = _userSettings.CloseAfterPrint;
+        CloseAfterPrintCheckBox.Click += CloseAfterPrint_Changed;
+        _loadingPreferences = false;
+    }
+
+    public void QueueExternalFiles(IEnumerable<string> paths)
+    {
+        var incoming = paths.Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _pendingExternalFiles.AddRange(incoming);
+            _externalFilesTimer ??= new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(450)
+            };
+            _externalFilesTimer.Stop();
+            _externalFilesTimer.Tick -= ExternalFilesTimer_Tick;
+            _externalFilesTimer.Tick += ExternalFilesTimer_Tick;
+            _externalFilesTimer.Start();
+        }));
+    }
+
+    private async void ExternalFilesTimer_Tick(object? sender, EventArgs e)
+    {
+        _externalFilesTimer?.Stop();
+        var batch = _pendingExternalFiles
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        _pendingExternalFiles.Clear();
+        if (batch.Length == 0) return;
+        await LoadFilesAsync(batch);
+        ActivateFromExternalLaunch();
+    }
+
+    public void ActivateFromExternalLaunch()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         PopulatePrinters();
-        var startupFiles = Environment.GetCommandLineArgs().Skip(1)
+        var startupFiles = _startupFiles
             .Select(NormalizeShellPath)
             .Where(argument => !string.IsNullOrWhiteSpace(argument));
         await LoadFilesAsync(startupFiles);
@@ -57,7 +120,9 @@ public partial class MainWindow : Window
         try
         {
             PrinterCombo.Items.Clear();
-            foreach (var queue in new LocalPrintServer().GetPrintQueues())
+            var server = new LocalPrintServer();
+            var defaultPrinterName = server.DefaultPrintQueue?.Name;
+            foreach (var queue in server.GetPrintQueues())
             {
                 try
                 {
@@ -67,7 +132,13 @@ public partial class MainWindow : Window
                 catch { /* Skip printers that are unavailable to this Windows account. */ }
             }
             if (PrinterCombo.Items.Count > 0)
-                PrinterCombo.SelectedIndex = 0;
+            {
+                var defaultIndex = PrinterCombo.Items.Cast<ComboBoxItem>()
+                    .Select((item, index) => new { item, index })
+                    .FirstOrDefault(x => string.Equals((x.item.Tag as PrintQueue)?.Name, defaultPrinterName,
+                        StringComparison.OrdinalIgnoreCase))?.index ?? 0;
+                PrinterCombo.SelectedIndex = defaultIndex;
+            }
             else
                 StatusText.Text = "No printers were found. Connect a printer or use Microsoft Print to PDF.";
         }
@@ -92,6 +163,7 @@ public partial class MainWindow : Window
     private async Task LoadFilesAsync(IEnumerable<string> paths)
     {
         var added = 0;
+        PrintImageItem? firstAddedItem = null;
         var candidates = paths
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -129,14 +201,10 @@ public partial class MainWindow : Window
 
                 StatusText.Text = $"Loading {Path.GetFileName(path)} ({index + 1} of {candidates.Length})…";
                 var image = await Task.Run(() => DecodeImage(path));
-                _images.Add(new PrintImageItem(path, image));
+                var newItem = new PrintImageItem(path, image);
+                _images.Add(newItem);
+                firstAddedItem ??= newItem;
                 added++;
-
-                if (_images.Count == 1)
-                    ImagesList.SelectedIndex = 0;
-
-                UpdateCounts();
-                RenderPreview();
             }
             catch (Exception ex)
             {
@@ -144,14 +212,24 @@ public partial class MainWindow : Window
             }
         }
 
-        if (_images.Count > 0 && ImagesList.SelectedIndex < 0)
+        // Import a batch with one final preview render instead of repainting after
+        // every file. Select the first new item so its controls and sheet are visible.
+        if (firstAddedItem is not null)
+        {
+            ImagesList.SelectedItems.Clear();
+            ImagesList.SelectedItem = firstAddedItem;
+            var selectedIndex = _images.IndexOf(firstAddedItem);
+            _pageIndex = Math.Max(0, selectedIndex) / Math.Max(1, ImagesPerPage);
+        }
+        else if (_images.Count > 0 && ImagesList.SelectedIndex < 0)
+        {
             ImagesList.SelectedIndex = 0;
+        }
 
-        _pageIndex = 0;
         UpdateCounts();
         RenderPreview();
         if (added > 0)
-            StatusText.Text = $"Added {added} image(s). Drag images on the page to position them, then print or save as PDF.";
+            StatusText.Text = $"Added {added} image(s). Drag the thumbnails to reorder; select a thumbnail to edit its document.";
     }
 
     private static string NormalizeShellPath(string argument)
@@ -193,6 +271,12 @@ public partial class MainWindow : Window
 
     private void ImagesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (ImagesList.SelectedItem is PrintImageItem selected)
+        {
+            var index = _images.IndexOf(selected);
+            if (index >= 0)
+                _pageIndex = index / Math.Max(1, ImagesPerPage);
+        }
         SyncImageControls();
         RenderPreview();
     }
@@ -289,6 +373,88 @@ public partial class MainWindow : Window
     private async void Rotate_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(source => Rotate(source, 90), "Rotated image(s).");
 
+    private async void AutoDocument_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = GetTargets().ToList();
+        if (targets.Count == 0)
+        {
+            MessageBox.Show(this, "Select a document first.", "Smart scan", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (targets.Count > 1)
+        {
+            await ApplyToTargetsAsync(DocumentCorrection.DetectAndRectify,
+                "Detected page edges and corrected perspective for the selected documents.");
+            return;
+        }
+
+        var item = targets[0];
+        try
+        {
+            Point[] corners;
+            var detected = true;
+            try
+            {
+                StatusText.Text = $"Detecting page boundary: {item.Name}…";
+                corners = await Task.Run(() => DocumentCorrection.DetectCorners(item.Current));
+            }
+            catch
+            {
+                // The user can still place the four corner handles manually.
+                corners =
+                [
+                    new Point(0, 0),
+                    new Point(item.Current.PixelWidth - 1, 0),
+                    new Point(item.Current.PixelWidth - 1, item.Current.PixelHeight - 1),
+                    new Point(0, item.Current.PixelHeight - 1)
+                ];
+                detected = false;
+            }
+
+            var editor = new PerspectiveCorrectionWindow(item.Current, corners, detected) { Owner = this };
+            if (editor.ShowDialog() == true && editor.CorrectedImage is not null)
+            {
+                item.Apply(editor.CorrectedImage);
+                RenderPreview();
+                StatusText.Text = $"Four-point perspective correction applied to {item.Name}. Use Ctrl+Z to undo.";
+            }
+            else
+            {
+                StatusText.Text = "Perspective correction cancelled; the source image was not changed.";
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Smart scan", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusText.Text = "Document correction could not be applied.";
+        }
+    }
+
+    private async void AutoEnhanceDocument_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.EnhanceTextAndBackground,
+            "Local contrast and text clarity enhanced. Review the result before printing.");
+
+    private async void ReduceShadows_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.ReduceShadowsAndFoldShading,
+            "Reduced uneven lighting and fold shadows. Strong physical creases may remain.");
+
+    private async void DenoiseAndSharpen_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.DenoiseAndSharpen,
+            "Reduced image noise and applied restrained sharpening. Review fine details before printing.");
+
+    private async void ReduceJpegArtifacts_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(DocumentCorrection.ReduceJpegArtifacts,
+            "Reduced visible JPEG block noise and ringing. Inspect small text for detail loss.");
+
+    private async void CleanTextDocument_Click(object sender, RoutedEventArgs e) =>
+        await ApplyToTargetsAsync(source =>
+            AdaptiveDocumentBlackWhite(
+                DocumentCorrection.EnhanceTextAndBackground(
+                    DocumentCorrection.ReduceShadowsAndFoldShading(
+                        DocumentCorrection.ReduceJpegArtifacts(source)))),
+            "Applied the text-document cleanup pipeline. Review faint characters before printing.");
+
     private async void Grayscale_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(ToGrayscale, "Converted image(s) to grayscale.");
 
@@ -296,7 +462,7 @@ public partial class MainWindow : Window
         await ApplyToTargetsAsync(source => AdjustContrast(source, 1.22), "Improved contrast.");
 
     private async void AutoTrim_Click(object sender, RoutedEventArgs e) =>
-        await ApplyToTargetsAsync(TrimUniformBorders, "Trimmed detected uniform borders.");
+        await ApplyToTargetsAsync(DocumentCorrection.TrimBlankMargins, "Trimmed blank outer margins while retaining a safety border.");
 
     private async void AutoLevels_Click(object sender, RoutedEventArgs e) =>
         await ApplyToTargetsAsync(AutoLevels, "Applied automatic tonal levels. Review the result before printing.");
@@ -309,8 +475,72 @@ public partial class MainWindow : Window
         var changed = 0;
         foreach (var item in GetTargets())
             if (item.Undo()) changed++;
+        SyncImageControls();
         RenderPreview();
         StatusText.Text = changed == 0 ? "There are no adjustments to undo." : $"Undid the last adjustment on {changed} image(s).";
+    }
+
+    private void Redo_Click(object sender, RoutedEventArgs e)
+    {
+        var changed = 0;
+        foreach (var item in GetTargets())
+            if (item.Redo()) changed++;
+        SyncImageControls();
+        RenderPreview();
+        StatusText.Text = changed == 0 ? "There are no adjustments to redo." : $"Restored {changed} adjustment(s).";
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        if (!control) return;
+
+        // Preserve the text editing undo stack when a text input has focus.
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase &&
+            e.Key is Key.Z or Key.Y)
+            return;
+
+        if (e.Key == Key.Z || (e.Key == Key.Z && shift))
+        {
+            if (shift) Redo_Click(this, new RoutedEventArgs());
+            else Undo_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Y)
+        {
+            Redo_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.O)
+        {
+            AddImages_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.P)
+        {
+            Print_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.D0 || e.Key == Key.NumPad0)
+        {
+            ZoomFit_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.R)
+        {
+            RotateSelected_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+    }
+
+    private void ResetAllEdits_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = GetTargets().ToList();
+        foreach (var item in targets) item.ResetAll();
+        SyncImageControls();
+        RenderPreview();
+        StatusText.Text = $"Restored {targets.Count} selected image(s) to their imported originals.";
     }
 
     private async Task ApplyToTargetsAsync(Func<BitmapSource, BitmapSource> operation, string message)
@@ -560,17 +790,195 @@ public partial class MainWindow : Window
             _ => (Width: 794.0, Height: 1123.0)
         };
 
-        // For a single image per page, follow the first image's orientation.
-        if (ImagesPerPage == 1 && _images.Count > 0 &&
-            _images[0].Current.PixelWidth > _images[0].Current.PixelHeight)
-            return (size.Height, size.Width);
-
-        return (size.Width, size.Height);
+        var orientation = OrientationCombo?.SelectedIndex ?? 0;
+        var landscape = orientation == 2 ||
+            (orientation == 0 && ImagesPerPage == 1 && _images.Count > 0 &&
+             _images[0].Current.PixelWidth > _images[0].Current.PixelHeight);
+        if (orientation == 1) landscape = false;
+        return landscape ? (size.Height, size.Width) : size;
     }
+
+    private Stretch GetImageStretch() =>
+        ImageFitCombo?.SelectedIndex == 1 ? Stretch.Uniform : Stretch.UniformToFill;
 
     private void UpdateCounts()
     {
         ImageCountText.Text = $"{_images.Count} item(s)";
+        for (var i = 0; i < _images.Count; i++)
+            _images[i].SetOrderNumber(i + 1);
+    }
+
+    private void Duplex_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        RenderPreview();
+    }
+
+    private void UpdateDuplexReview()
+    {
+        if (DuplexReviewPanel is null || DuplexCombo is null) return;
+        var duplexEnabled = DuplexCombo.SelectedIndex is 2 or 3;
+        DuplexReviewPanel.Visibility = duplexEnabled ? Visibility.Visible : Visibility.Collapsed;
+        if (!duplexEnabled)
+        {
+            _duplexPreviewTimer?.Stop();
+            _duplexSheets.Clear();
+            DuplexSummaryText.Text = "One-sided printing";
+            return;
+        }
+
+        // The main page remains immediate. Refresh the miniature front/back sheets
+        // only after the user pauses editing, preventing repeated thumbnail rendering
+        // while resizing, adjusting tone, or dragging print order.
+        var pageCount = GetPageCount();
+        DuplexSummaryText.Text = pageCount == 0
+            ? "No pages"
+            : string.Join("  ·  ", Enumerable.Range(0, (pageCount + 1) / 2)
+                .Select(i => $"{i * 2 + 1}/{(i * 2 + 2 <= pageCount ? i * 2 + 2 : "—")}"));
+
+        _duplexPreviewTimer ??= new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(220)
+        };
+        _duplexPreviewTimer.Stop();
+        _duplexPreviewTimer.Tick -= DuplexPreviewTimer_Tick;
+        _duplexPreviewTimer.Tick += DuplexPreviewTimer_Tick;
+        _duplexPreviewTimer.Start();
+    }
+
+    private void DuplexPreviewTimer_Tick(object? sender, EventArgs e)
+    {
+        _duplexPreviewTimer?.Stop();
+        if (DuplexCombo.SelectedIndex is not (2 or 3)) return;
+
+        var pageCount = GetPageCount();
+        _duplexSheets.Clear();
+        for (var sheet = 0; sheet * 2 < pageCount; sheet++)
+        {
+            var front = sheet * 2;
+            var back = front + 1;
+            _duplexSheets.Add(new DuplexSheetPreview(
+                sheet + 1,
+                front + 1,
+                back < pageCount ? back + 1 : null,
+                RenderPageThumbnail(front),
+                back < pageCount ? RenderPageThumbnail(back) : CreateBlankPageThumbnail()));
+        }
+    }
+
+    private BitmapSource CreateBlankPageThumbnail()
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(215, 222, 230)), 1), new Rect(0, 0, 58, 78));
+            dc.DrawText(new FormattedText("Blank", System.Globalization.CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 8, Brushes.Gray,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(16, 33));
+        }
+        var bitmap = new RenderTargetBitmap(58, 78, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    private BitmapSource RenderPageThumbnail(int pageIndex)
+    {
+        const int thumbWidth = 58;
+        const int thumbHeight = 78;
+        var paper = GetPaperSize();
+        var margin = 24.0;
+        var gap = 14.0;
+        var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
+        var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
+        var contentWidth = paper.Width - margin * 2;
+        var contentHeight = paper.Height - margin * 2;
+        var cellWidth = ImagesPerPage == 1 ? contentWidth : (contentWidth - gap * (columns - 1)) / columns;
+        var cellHeight = ImagesPerPage == 1 ? contentHeight : (contentHeight - gap * (rows - 1)) / rows;
+        var scaleX = thumbWidth / paper.Width;
+        var scaleY = thumbHeight / paper.Height;
+        var start = pageIndex * ImagesPerPage;
+
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, new Pen(new SolidColorBrush(Color.FromRgb(215, 222, 230)), 0.7),
+                new Rect(0, 0, thumbWidth, thumbHeight));
+
+            for (var index = 0; index < ImagesPerPage && start + index < _images.Count; index++)
+            {
+                var item = _images[start + index];
+                var row = index / columns;
+                var column = index % columns;
+                var baseLeft = ImagesPerPage == 1 ? margin : margin + column * (cellWidth + gap);
+                var baseTop = ImagesPerPage == 1 ? margin : margin + row * (cellHeight + gap);
+                var cell = new Rect(
+                    (baseLeft + item.OffsetX) * scaleX,
+                    (baseTop + item.OffsetY) * scaleY,
+                    cellWidth * item.Scale * scaleX,
+                    cellHeight * item.Scale * scaleY);
+                dc.PushClip(new RectangleGeometry(cell));
+                var bitmap = GetOutputBitmap(item);
+                var imageScale = GetImageStretch() == Stretch.UniformToFill
+                    ? Math.Max(cell.Width / bitmap.PixelWidth, cell.Height / bitmap.PixelHeight)
+                    : Math.Min(cell.Width / bitmap.PixelWidth, cell.Height / bitmap.PixelHeight);
+                var drawWidth = bitmap.PixelWidth * imageScale;
+                var drawHeight = bitmap.PixelHeight * imageScale;
+                var imageRect = new Rect(cell.Left + (cell.Width - drawWidth) / 2,
+                    cell.Top + (cell.Height - drawHeight) / 2, drawWidth, drawHeight);
+                dc.DrawImage(bitmap, imageRect);
+                dc.Pop();
+            }
+        }
+
+        var result = new RenderTargetBitmap(thumbWidth, thumbHeight, 96, 96, PixelFormats.Pbgra32);
+        result.Render(visual);
+        result.Freeze();
+        return result;
+    }
+
+    private void ImagesList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _listDragStartPoint = e.GetPosition(ImagesList);
+        var source = e.OriginalSource as DependencyObject;
+        var container = source is null ? null : ItemsControl.ContainerFromElement(ImagesList, source) as ListBoxItem;
+        _listDragItem = container?.DataContext as PrintImageItem;
+    }
+
+    private void ImagesList_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _listDragItem is null) return;
+        var current = e.GetPosition(ImagesList);
+        var delta = current - _listDragStartPoint;
+        if (Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance &&
+            Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance) return;
+
+        var dragged = _listDragItem;
+        _listDragItem = null;
+        DragDrop.DoDragDrop(ImagesList, dragged, DragDropEffects.Move);
+    }
+
+    private void ImagesList_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(PrintImageItem)) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void ImagesList_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(PrintImageItem)) || e.Data.GetData(typeof(PrintImageItem)) is not PrintImageItem dragged)
+            return;
+        var targetContainer = ItemsControl.ContainerFromElement(ImagesList, e.OriginalSource as DependencyObject) as ListBoxItem;
+        var target = targetContainer?.DataContext as PrintImageItem;
+        var oldIndex = _images.IndexOf(dragged);
+        var newIndex = target is null ? _images.Count - 1 : _images.IndexOf(target);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
+
+        _images.Move(oldIndex, newIndex);
+        ImagesList.SelectedItem = dragged;
+        UpdateCounts();
+        _pageIndex = _images.IndexOf(dragged) / Math.Max(1, ImagesPerPage);
+        RenderPreview();
+        StatusText.Text = "Print order updated. Duplex sheets now pair pages 1/2, 3/4, and so on.";
     }
 
     private BitmapSource GetOutputBitmap(PrintImageItem item) =>
@@ -598,18 +1006,54 @@ public partial class MainWindow : Window
         _syncingImageControls = false;
     }
 
+    private void ImageScaleSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _scaleEditTargets = GetSelectedImages();
+        foreach (var item in _scaleEditTargets) item.BeginTransformChange();
+        _scaleEditActive = true;
+    }
+
+    private void ImageScaleSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _scaleEditActive = false;
+        _scaleEditTargets.Clear();
+    }
+
     private void ImageScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_syncingImageControls || !IsLoaded) return;
-        foreach (var item in GetSelectedImages()) item.SetScale(ImageScaleSlider.Value / 100.0);
+        var targets = _scaleEditActive ? _scaleEditTargets : GetSelectedImages();
+        foreach (var item in targets)
+        {
+            if (_scaleEditActive) item.SetScaleDuringTransform(ImageScaleSlider.Value / 100.0);
+            else item.SetScale(ImageScaleSlider.Value / 100.0);
+        }
         ImageScaleValueText.Text = $"{ImageScaleSlider.Value:0}%";
         RenderPreview();
+    }
+
+    private void ToneSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _toneEditTargets = GetSelectedImages();
+        foreach (var item in _toneEditTargets) item.BeginToneChange();
+        _toneEditActive = true;
+    }
+
+    private void ToneSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _toneEditActive = false;
+        _toneEditTargets.Clear();
     }
 
     private void ToneSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_syncingImageControls || !IsLoaded) return;
-        foreach (var item in GetSelectedImages()) item.SetTone(BrightnessSlider.Value, ContrastSlider.Value);
+        var toneTargets = _toneEditActive ? _toneEditTargets : GetSelectedImages();
+        foreach (var item in toneTargets)
+        {
+            if (_toneEditActive) item.SetToneDuringTransform(BrightnessSlider.Value, ContrastSlider.Value);
+            else item.SetTone(BrightnessSlider.Value, ContrastSlider.Value);
+        }
         BrightnessValueText.Text = $"{BrightnessSlider.Value:0}";
         ContrastValueText.Text = $"{ContrastSlider.Value:0.00}×";
         _tonePreviewTimer ??= new System.Windows.Threading.DispatcherTimer
@@ -656,21 +1100,22 @@ public partial class MainWindow : Window
         {
             PageInfoText.Text = "Page 0 of 0";
             UpdateCounts();
+            UpdateDuplexReview();
             return;
         }
 
         _pageIndex = Math.Clamp(_pageIndex, 0, totalPages - 1);
-        var margin = 42.0;
-        var gap = 16.0;
+        var margin = 24.0;
+        var gap = 14.0;
         var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
         var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
         var contentWidth = size.Width - margin * 2;
         var contentHeight = size.Height - margin * 2;
         var cellWidth = ImagesPerPage == 1
-            ? contentWidth * 0.84
+            ? contentWidth
             : (contentWidth - gap * (columns - 1)) / columns;
         var cellHeight = ImagesPerPage == 1
-            ? contentHeight * 0.84
+            ? contentHeight
             : (contentHeight - gap * (rows - 1)) / rows;
         var start = _pageIndex * ImagesPerPage;
 
@@ -688,6 +1133,14 @@ public partial class MainWindow : Window
 
             var scaledCellWidth = cellWidth * item.Scale;
             var scaledCellHeight = cellHeight * item.Scale;
+            var imageContent = new Grid();
+            imageContent.Children.Add(new Image
+            {
+                Source = GetOutputBitmap(item),
+                Stretch = GetImageStretch(),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch
+            });
             var cell = new Border
             {
                 Tag = item,
@@ -695,16 +1148,72 @@ public partial class MainWindow : Window
                 Width = scaledCellWidth,
                 Height = scaledCellHeight,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(232, 237, 241)),
-                BorderThickness = new Thickness(0.7),
-                Padding = new Thickness(7 * item.Scale),
-                Child = new Image
-                {
-                    Source = GetOutputBitmap(item),
-                    Stretch = Stretch.Uniform,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    VerticalAlignment = VerticalAlignment.Stretch
-                }
+                BorderThickness = new Thickness(0.4),
+                Padding = new Thickness(0),
+                ClipToBounds = true,
+                Child = imageContent
             };
+
+            // Only the active document shows on-canvas edit handles, keeping the canvas clean.
+            if (ReferenceEquals(ImagesList.SelectedItem, item))
+            {
+                var rotateButton = new Button
+                {
+                    Content = "\uE7AD",
+                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                    Width = 24,
+                    Height = 24,
+                    Padding = new Thickness(0),
+                    FontSize = 15,
+                    FontWeight = FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Background = Brushes.White,
+                    Foreground = new SolidColorBrush(Color.FromRgb(23, 52, 81)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(190, 204, 216)),
+                    ToolTip = "Rotate this document 90°"
+                };
+                rotateButton.Click += (_, _) =>
+                {
+                    item.Apply(Rotate(item.Current, 90));
+                    RenderPreview();
+                    StatusText.Text = "Document rotated on the page. Use Ctrl+Z to undo.";
+                };
+                imageContent.Children.Add(rotateButton);
+
+                var resizeGrip = new Thumb
+                {
+                    Width = 16,
+                    Height = 16,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Cursor = Cursors.SizeNWSE,
+                    Background = new SolidColorBrush(Color.FromRgb(30, 112, 166)),
+                    Opacity = 0.9,
+                    ToolTip = "Drag to resize this document on the paper"
+                };
+                resizeGrip.DragStarted += (_, _) => item.BeginTransformChange();
+                resizeGrip.DragDelta += (_, args) =>
+                {
+                    var horizontalRatio = args.HorizontalChange / Math.Max(1, cellWidth);
+                    var verticalRatio = args.VerticalChange / Math.Max(1, cellHeight);
+                    var delta = Math.Abs(horizontalRatio) >= Math.Abs(verticalRatio)
+                        ? horizontalRatio : verticalRatio;
+                    item.SetScaleDuringTransform(item.Scale + delta);
+                    cell.Width = cellWidth * item.Scale;
+                    cell.Height = cellHeight * item.Scale;
+                    Canvas.SetLeft(cell, baseLeft + (cellWidth - cell.Width) / 2 + item.OffsetX);
+                    Canvas.SetTop(cell, baseTop + (cellHeight - cell.Height) / 2 + item.OffsetY);
+                };
+                resizeGrip.DragCompleted += (_, _) =>
+                {
+                    SyncImageControls();
+                    RenderPreview();
+                    StatusText.Text = "Image resized on the page. Use Ctrl+Z to undo.";
+                };
+                imageContent.Children.Add(resizeGrip);
+            }
+
             cell.PreviewMouseLeftButtonDown += ImageCell_MouseDown;
             cell.PreviewMouseMove += ImageCell_MouseMove;
             cell.PreviewMouseLeftButtonUp += ImageCell_MouseUp;
@@ -738,6 +1247,7 @@ public partial class MainWindow : Window
 
         PageInfoText.Text = $"Page {_pageIndex + 1} of {totalPages}";
         UpdateCounts();
+        UpdateDuplexReview();
     }
 
     private void ImageCell_MouseDown(object sender, MouseButtonEventArgs e)
@@ -745,9 +1255,18 @@ public partial class MainWindow : Window
         if (sender is not Border cell || cell.Tag is not PrintImageItem item)
             return;
 
+        // Let the on-canvas rotate button and resize Thumb receive their own pointer gestures.
+        var source = e.OriginalSource as DependencyObject;
+        while (source is not null && !ReferenceEquals(source, cell))
+        {
+            if (source is Button or Thumb) return;
+            source = VisualTreeHelper.GetParent(source);
+        }
+
         _dragElement = cell;
         _dragItem = item;
         _dragStart = e.GetPosition(PageCanvas);
+        item.BeginPlacementChange();
         _dragOffsetX = item.OffsetX;
         _dragOffsetY = item.OffsetY;
         _dragOriginLeft = Canvas.GetLeft(cell) - item.OffsetX;
@@ -784,6 +1303,7 @@ public partial class MainWindow : Window
             _dragElement.ReleaseMouseCapture();
             _dragElement = null;
             _dragItem = null;
+            RenderPreview();
             StatusText.Text = "Image placement saved for this print job.";
         }
     }
@@ -851,11 +1371,63 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
-    private void Print_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: false);
+    private void PrintMode_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingPreferences) return;
 
-    private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true);
+        _userSettings.UseWindowsPrintDialog = PrintModeCombo.SelectedIndex == 1;
+        if (_userSettings.TrySave(out var error))
+        {
+            StatusText.Text = _userSettings.UseWindowsPrintDialog
+                ? "Windows print dialog enabled. This choice will be remembered."
+                : "QPA quick print enabled. This choice will be remembered.";
+        }
+        else
+        {
+            StatusText.Text = $"Print mode changed for this session, but could not be saved: {error}";
+        }
+    }
 
-    private void RunPrint(bool saveAsPdf)
+    private void OpenWindowsDialog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dialog = new PrintDialog();
+            if ((PrinterCombo.SelectedItem as ComboBoxItem)?.Tag is PrintQueue queue)
+                dialog.PrintQueue = queue;
+
+            var pageSize = GetPaperSize();
+            dialog.PrintTicket = new PrintTicket
+            {
+                PageMediaSize = new PageMediaSize(pageSize.Width, pageSize.Height),
+                PageOrientation = pageSize.Width > pageSize.Height ? PageOrientation.Landscape : PageOrientation.Portrait
+            };
+
+            // This is intentionally a standalone, empty Windows dialog. It lets users
+            // inspect driver capabilities without creating or sending a print job.
+            dialog.ShowDialog();
+            StatusText.Text = "Windows print dialog closed. No document was sent.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"The Windows print dialog could not be opened.\\n\\n{ex.Message}",
+                "Print dialog", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void CloseAfterPrint_Changed(object sender, RoutedEventArgs e)
+    {
+        _userSettings.CloseAfterPrint = CloseAfterPrintCheckBox.IsChecked == true;
+        if (!_userSettings.TrySave(out var error))
+            StatusText.Text = $"Close-after-print preference could not be saved: {error}";
+    }
+
+    private void Print_Click(object sender, RoutedEventArgs e) =>
+        RunPrint(saveAsPdf: false, showDriverDialog: PrintModeCombo.SelectedIndex == 1);
+
+    private void SavePdf_Click(object sender, RoutedEventArgs e) => RunPrint(saveAsPdf: true, showDriverDialog: true);
+
+    private void RunPrint(bool saveAsPdf, bool showDriverDialog = false)
     {
         if (_images.Count == 0)
         {
@@ -867,8 +1439,15 @@ public partial class MainWindow : Window
         try
         {
             var dialog = new PrintDialog();
-            if (PrinterCombo.SelectedItem is ComboBoxItem selectedPrinter && selectedPrinter.Tag is PrintQueue selectedQueue)
+            var selectedQueue = (PrinterCombo.SelectedItem as ComboBoxItem)?.Tag as PrintQueue;
+            if (selectedQueue is not null)
                 dialog.PrintQueue = selectedQueue;
+            else if (!saveAsPdf && !showDriverDialog)
+            {
+                MessageBox.Show(this, "Choose an available printer first.", "Printer required",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
 
             if (saveAsPdf)
             {
@@ -901,13 +1480,53 @@ public partial class MainWindow : Window
                 };
             dialog.PrintTicket = ticket;
 
-            if (dialog.ShowDialog() != true) return;
+            if ((saveAsPdf || showDriverDialog) && dialog.ShowDialog() != true) return;
+
+            var customDriverPaper = false;
+            if (!saveAsPdf && showDriverDialog)
+            {
+                // Carry the printer selected in the Windows dialog back into QPA.
+                if (dialog.PrintQueue is { } chosenQueue)
+                {
+                    var matchingItem = PrinterCombo.Items.Cast<ComboBoxItem>()
+                        .FirstOrDefault(item => string.Equals((item.Tag as PrintQueue)?.Name,
+                            chosenQueue.Name, StringComparison.OrdinalIgnoreCase));
+                    if (matchingItem is not null)
+                        PrinterCombo.SelectedItem = matchingItem;
+                }
+
+                // Use the accepted driver media size for the actual job, not only the
+                // pre-dialog QPA paper preset.
+                var acceptedTicket = dialog.PrintTicket;
+                pageSize = GetAcceptedPageSize(acceptedTicket, pageSize);
+                customDriverPaper = !SyncPaperControlsFromDriver(pageSize);
+
+                if (acceptedTicket?.CopyCount is int acceptedCopies && acceptedCopies > 0)
+                    CopiesBox.Text = Math.Clamp(acceptedCopies, 1, 99).ToString();
+
+                if (acceptedTicket?.Duplexing is Duplexing acceptedDuplex)
+                {
+                    DuplexCombo.SelectedIndex = acceptedDuplex switch
+                    {
+                        Duplexing.OneSided => 1,
+                        Duplexing.TwoSidedLongEdge => 2,
+                        Duplexing.TwoSidedShortEdge => 3,
+                        _ => 0
+                    };
+                }
+            }
 
             var document = BuildDocument(pageSize.Width, pageSize.Height);
             dialog.PrintDocument(document.DocumentPaginator, saveAsPdf ? "Qaem Print Assistant PDF" : "Qaem Print Assistant");
             StatusText.Text = saveAsPdf
                 ? "PDF job sent. Follow the Microsoft Print to PDF save prompt."
-                : "Print job sent to the selected printer.";
+                : showDriverDialog
+                    ? customDriverPaper
+                        ? "Print job sent. The Windows driver selected a custom paper size; the job uses that size."
+                        : "Print job sent with the selected Windows printer and driver settings."
+                    : "Sent directly to the selected printer.";
+            if (!saveAsPdf && _userSettings.CloseAfterPrint)
+                Dispatcher.BeginInvoke(new Action(Close));
         }
         catch (Exception ex)
         {
@@ -917,21 +1536,56 @@ public partial class MainWindow : Window
         }
     }
 
+    private static (double Width, double Height) GetAcceptedPageSize(
+        PrintTicket? ticket, (double Width, double Height) fallback)
+    {
+        var mediaSize = ticket?.PageMediaSize;
+        if (mediaSize is null || mediaSize.Width is not double width ||
+            mediaSize.Height is not double height || width < 1 || height < 1)
+            return fallback;
+
+        if (ticket?.PageOrientation == PageOrientation.Landscape && width < height)
+            return (height, width);
+        if (ticket?.PageOrientation == PageOrientation.Portrait && width > height)
+            return (height, width);
+        return (width, height);
+    }
+
+    private bool SyncPaperControlsFromDriver((double Width, double Height) pageSize)
+    {
+        var width = Math.Min(pageSize.Width, pageSize.Height);
+        var height = Math.Max(pageSize.Width, pageSize.Height);
+        var paperIndex =
+            Math.Abs(width - 794) < 8 && Math.Abs(height - 1123) < 8 ? 0 :
+            Math.Abs(width - 559) < 8 && Math.Abs(height - 794) < 8 ? 1 :
+            Math.Abs(width - 816) < 8 && Math.Abs(height - 1056) < 8 ? 2 : -1;
+
+        if (paperIndex < 0)
+        {
+            OrientationCombo.SelectedIndex = pageSize.Width > pageSize.Height ? 2 : 1;
+            return false;
+        }
+
+        PaperCombo.SelectedIndex = paperIndex;
+        OrientationCombo.SelectedIndex = pageSize.Width > pageSize.Height ? 2 : 1;
+        return true;
+    }
+
     private FixedDocument BuildDocument(double pageWidth, double pageHeight)
     {
         var document = new FixedDocument();
         document.DocumentPaginator.PageSize = new Size(pageWidth, pageHeight);
-        var margin = 42.0;
-        var gap = 16.0;
+        var margin = 24.0;
+        var gap = 14.0;
         var columns = ImagesPerPage switch { 1 => 1, 2 => 1, 6 => 2, 9 => 3, _ => 2 };
         var rows = (int)Math.Ceiling((double)ImagesPerPage / columns);
         var contentWidth = pageWidth - margin * 2;
         var contentHeight = pageHeight - margin * 2;
         var cellWidth = ImagesPerPage == 1
-            ? contentWidth * 0.84
+            ? contentWidth
             : (contentWidth - gap * (columns - 1)) / columns;
         var cellHeight = ImagesPerPage == 1
-            ? contentHeight * 0.84
+            ? contentHeight
             : (contentHeight - gap * (rows - 1)) / rows;
 
         for (var pageIndex = 0; pageIndex < GetPageCount(); pageIndex++)
@@ -954,12 +1608,12 @@ public partial class MainWindow : Window
                 var image = new Image
                 {
                     Source = GetOutputBitmap(item),
-                    Stretch = Stretch.Uniform,
-                    Width = Math.Max(1, scaledCellWidth - 14 * item.Scale),
-                    Height = Math.Max(1, scaledCellHeight - 14 * item.Scale)
+                    Stretch = GetImageStretch(),
+                    Width = Math.Max(1, scaledCellWidth),
+                    Height = Math.Max(1, scaledCellHeight)
                 };
-                FixedPage.SetLeft(image, baseLeft + (cellWidth - scaledCellWidth) / 2 + item.OffsetX + 7 * item.Scale);
-                FixedPage.SetTop(image, baseTop + (cellHeight - scaledCellHeight) / 2 + item.OffsetY + 7 * item.Scale);
+                FixedPage.SetLeft(image, baseLeft + (cellWidth - scaledCellWidth) / 2 + item.OffsetX);
+                FixedPage.SetTop(image, baseTop + (cellHeight - scaledCellHeight) / 2 + item.OffsetY);
                 page.Children.Add(image);
             }
 

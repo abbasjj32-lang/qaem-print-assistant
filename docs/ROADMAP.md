@@ -1,43 +1,48 @@
 # QPA Roadmap
 
-The roadmap is a plan, not a statement that these features are already implemented.
+This roadmap distinguishes implemented preview functionality from work still required for a public production release.
 
 ## Phase 0 — Product foundation
-- [x] Confirm name, brand direction, English UI, and Windows-first scope.
-- [x] Publish product overview and specification.
-- [x] Define licensing separation and commercial order process.
-- [ ] Finalise app mark and Windows icon package.
-- [ ] Create restricted implementation repository and access policy.
-- [ ] Set GitHub description, topics, website, and official links.
+- [x] Public project identity, repository and product documentation.
+- [x] Windows x64 preview build and installer pipeline.
+- [x] Free-to-use distribution policy; no activation or paid editions.
+- [ ] Complete public-facing Persian and English documentation.
 
 ## Phase 1 — Printing MVP
-- [ ] Native desktop shell with compact Fluent-style dialog.
-- [ ] File Explorer multi-image entry point.
-- [ ] Thumbnails and responsive live A4 preview.
-- [ ] A4 + grayscale defaults and printer-safe area.
-- [ ] Single image, multi-up, repeat copies, and manual placement.
-- [ ] Physical print and Save as PDF.
-- [ ] Undo/redo and non-destructive transforms.
+- [x] Native Windows desktop shell and compact print workspace.
+- [x] File Explorer multi-image entry point.
+- [x] Thumbnails, live page preview and page ordering.
+- [x] A4 defaults, printer selection and printable-area-aware composition.
+- [x] Single image, multi-up and basic placement.
+- [x] Physical print and Save as PDF workflows.
+- [x] Undo/redo and non-destructive transforms.
+- [ ] Full Windows and physical-printer compatibility test matrix.
 
 ## Phase 2 — Image tools
-- [ ] Document and Photo modes.
-- [ ] Crop, rotate, deskew, perspective correction, border cleanup.
-- [ ] Brightness, contrast, grayscale, background and shadow cleanup.
-- [ ] Batch effects with selected/all/per-image overrides.
-- [ ] Eco/Draft and ink-aware preview.
-- [ ] Optional upscale and best-effort restoration.
+- [x] Document and Photo preparation tools in the current preview.
+- [x] Crop, rotate, perspective correction and border cleanup.
+- [x] Brightness, contrast, grayscale, background and shadow cleanup.
+- [x] Batch effects with selected/all/per-image overrides.
+- [ ] Additional validation across low-memory and high-resolution inputs.
 
-## Phase 3 — Commercial release
-- [ ] Private licensing API and operator admin console.
-- [ ] 16-digit code issuance, device binding, transfer, revocation.
-- [ ] Bounded offline grace and signed entitlements.
-- [ ] Branded, signed installer and uninstaller.
-- [ ] Privacy notice, EULA, diagnostics controls, and support flow.
-- [ ] Hardware/printer compatibility test matrix.
-- [ ] First signed production release.
+## Phase 3 — Free public release and updates
+- [x] Remove paid activation, trials and account requirements from the product policy.
+- [x] Add an in-app stable-release update check, installer download and SHA-256 verification flow to the development branch.
+- [x] Add stable version-tag publishing to the Windows build pipeline.
+- [ ] Publish the first stable version tag after the Windows manual test matrix passes.
+- [ ] Test upgrade from an installed previous preview/stable version and verify settings preservation.
+- [ ] Consider Windows Authenticode signing for stronger publisher identity.
+- [ ] Publish privacy, support and accessibility statements.
 
-## Phase 4 — Qaem ecosystem integration
-- [ ] Stable integration contract and feature entitlement.
-- [ ] Standalone and embedded modes using shared core services.
-- [ ] Host-controlled enable/disable state with clear licence boundaries.
-- [ ] Centralised licensing and update policy.
+## Phase 4 — Professional product workflows
+- [ ] Professional settings centre with Persian RTL and English LTR.
+- [ ] Print Readiness Inspector with page-level warnings and safe fixes.
+- [ ] Smart Job Recipes with preview, save, edit and apply.
+- [ ] Improved template gallery and reusable print layouts.
+- [ ] User-selectable native Windows print dialog integration.
+
+## Phase 5 — Quality and ecosystem
+- [ ] Stable regression suite for page geometry and image processing.
+- [ ] Automated tests for release metadata, version comparison and update checksum handling.
+- [ ] Accessibility and keyboard-only testing.
+- [ ] Optional, consent-based diagnostics that never upload print contents.

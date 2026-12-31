@@ -1,9 +1,11 @@
 #ifndef AppVersion
-#define AppVersion "0.2.0-preview"
+#define AppVersion "0.4.0-preview"
+#endif
+#ifndef AppFileVersion
+#define AppFileVersion "0.4.0.0"
 #endif
 #define AppName "Qaem Print Assistant"
 #define AppExe "QPA.exe"
-#define AppFileVersion "0.2.0.0"
 
 [Setup]
 AppId={{A7A7A19A-6A2B-4A44-9E9B-2B6D8045C1F1}
@@ -46,15 +48,14 @@ Name: "{autoprograms}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\Qaem Print Assistant"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; Image-specific verb plus generic file fallback. Player mode passes selected paths through the selected-file argument.
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\image\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """"{app}\{#AppExe}"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: ""; ValueData: "Print with Qaem Print Assistant"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#AppExe},0"
 Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
-Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\*\shell\QaemPrintAssistant\command"; ValueType: string; ValueName: ""; ValueData: """"{app}\{#AppExe}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch Qaem Print Assistant"; Flags: postinstall nowait skipifsilent

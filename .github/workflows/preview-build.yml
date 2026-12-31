@@ -1,12 +1,13 @@
-name: QPA Preview Build
+name: QPA Windows Build
 
 on:
   push:
     branches: [main, 'feature/**']
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
-  group: qpa-preview-${{ github.ref }}
+  group: qpa-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -14,7 +15,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows x64 preview
+    name: Build Windows x64
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -25,7 +26,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Generate the QPA Windows icon from vector design
+      - name: Generate the QPA Windows icon
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -59,12 +60,32 @@ jobs:
           $whitePen.Dispose()
           $accentPen.Dispose()
 
-      - name: Publish self-contained application
+      - name: Resolve build version
+        id: version
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $appVersion = '0.4.0-preview'
+          $fileVersion = '0.4.0.0'
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v?(\d+\.\d+\.\d+)$') {
+              throw "Stable release tags must use vMAJOR.MINOR.PATCH, for example v1.0.0."
+            }
+            $appVersion = $Matches[1]
+            $fileVersion = "$appVersion.0"
+          }
+          "app_version=$appVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "file_version=$fileVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Publish self-contained application
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
           dotnet --info
-          dotnet publish src/Qpa.Desktop/Qpa.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ApplicationIcon="$PWD/installer/qpa.ico" -o artifacts/publish
+          dotnet publish src/Qpa.Desktop/Qpa.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:ApplicationIcon="$PWD/installer/qpa.ico" -p:Version="$env:APP_VERSION" -p:AssemblyVersion="$env:FILE_VERSION" -p:FileVersion="$env:FILE_VERSION" -o artifacts/publish
 
       - name: Create portable package
         shell: pwsh
@@ -75,6 +96,9 @@ jobs:
 
       - name: Build branded installer
         shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
         run: |
           $ErrorActionPreference = 'Stop'
           choco install innosetup --yes --no-progress
@@ -86,9 +110,9 @@ jobs:
           )
           $compilerPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $compilerPath) { throw "ISCC.exe was not found. Checked: $($candidates -join '; ')" }
-          & $compilerPath '/DAppVersion=0.2.0-preview' 'installer/QPA.iss'
+          & $compilerPath "/DAppVersion=$env:APP_VERSION" "/DAppFileVersion=$env:FILE_VERSION" 'installer/QPA.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-          Copy-Item 'installer/Output/QPA-Setup-0.2.0-preview-win-x64.exe' 'artifacts/QPA-Setup-win-x64.exe' -Force
+          Copy-Item "installer/Output/QPA-Setup-$($env:APP_VERSION)-win-x64.exe" 'artifacts/QPA-Setup-win-x64.exe' -Force
 
       - name: Generate SHA-256 checksums
         shell: pwsh
@@ -103,20 +127,36 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QPA-Preview-Windows-x64
+          name: QPA-Windows-x64
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub preview release
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+        if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) && !startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: qpa-preview-${{ github.run_number }}
-          name: Qaem Print Assistant 0.2.0 Preview ${{ github.run_number }}
+          name: Qaem Print Assistant 0.4.0 Preview ${{ github.run_number }}
           prerelease: true
+          generate_release_notes: true
+          files: |
+            artifacts/QPA-Setup-win-x64.exe
+            artifacts/QPA-Portable-win-x64.zip
+            artifacts/SHA256SUMS.txt
+
+      - name: Publish stable release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Qaem Print Assistant ${{ github.ref_name }}
+          prerelease: false
+          make_latest: true
           generate_release_notes: true
           files: |
             artifacts/QPA-Setup-win-x64.exe

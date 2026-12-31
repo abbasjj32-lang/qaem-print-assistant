@@ -1,35 +1,53 @@
 # Qaem Print Assistant (QPA)
 
-**A lightweight, Windows-native photo printing assistant.**  
+**A free Windows printing and document-preparation application.**  
 **Print smarter. Not harder.**
 
-Qaem Print Assistant (QPA) is a planned commercial desktop utility for Windows 10 and Windows 11. It is designed to make everyday image printing fast and predictable through a compact, live-preview dialog that feels at home in Windows.
+Qaem Print Assistant (QPA) is a Windows desktop utility for preparing images and documents for predictable printing. It is free for everyone: individuals, schools, organisations and businesses. No payment, account, activation code, subscription or trial limit is required.
 
-> **Project status:** An installable Windows x64 preview is available. Preview 0.2.0 includes Explorer image import, multi-image sheets, per-image sizing, manual brightness/contrast, crop, rotation, poster tiling, and print/PDF output. It is not yet a production or commercial release; licensing, code signing, advanced restoration, and physical-printer validation remain outstanding.
+> **Project status:** QPA 0.4.0 is an installable Windows x64 preview focused on quick batch printing, duplex-sheet review, on-page image sizing/rotation and offline document cleanup. CI builds the installer and portable package; Explorer behaviour, image-quality results and physical printer output still require hands-on Windows testing. The preview is not yet a production release.
+
+## Free for everyone
+
+- Every published feature is available without payment.
+- No paid editions, licence keys, activation, subscriptions, trials, account registration or device limits.
+- No server is required for normal use. Images and print preparation stay on the user's PC.
+- Stable updates are free and delivered through the application's built-in updater.
 
 ## Product at a glance
 
-- **Windows-first experience:** English interface, Microsoft Fluent-inspired layout, Fluent UI System Icons, keyboard and accessibility support.
-- **Fast print workflow:** Open from File Explorer with **Print with QPA**; target a familiar 3–4-click workflow for common jobs.
-- **Live page preview:** Arrange, move, resize, rotate, crop, and fit images on a page without opening a full-screen editor.
-- **Useful defaults:** A4 paper, grayscale output, automatic orientation, safe margins, and no unintended cropping.
-- **Flexible layouts:** One image per page, multiple images per sheet, repeated copies, and free placement anywhere within the printable page area.
-- **Image cleanup:** Deskew, perspective correction, crop, border removal, background cleanup, shadow/noise reduction, contrast tuning, and optional upscaling.
-- **Batch editing:** Apply an adjustment to one image, selected images, or the whole batch; retain per-image exceptions and overrides.
-- **Ink-aware output:** Eco/Draft options and background/coverage reduction that preserve text readability, with a before-print preview.
-- **PDF output:** Export the designed pages to PDF with the selected paper size and layout.
-- **Templates:** Built-in layouts plus import/export of safe, declarative QPA template files.
-- **Commercial licensing:** Online activation using a unique 16-digit license code, with device binding and controlled recovery/transfer.
+- **Windows-first experience:** Familiar Windows controls, keyboard support and accessible tooltips.
+- **Fast print workflow:** Open from File Explorer with **Print with QPA**.
+- **Live page preview:** Arrange, move, resize, rotate, crop, fit and fill images on a page.
+- **Useful defaults:** A4 paper, grayscale output, automatic orientation, safe margins and no unintended cropping.
+- **Flexible layouts:** One image per page, multiple images per sheet, repeated copies and free placement.
+- **Image cleanup:** Deskew, perspective correction, crop, border removal, background cleanup, shadow/noise reduction and contrast tuning.
+- **Batch editing:** Apply adjustments to one image, selected images or the whole batch, with per-image overrides.
+- **PDF output:** Export composed pages to PDF.
+- **Templates:** Built-in layouts and safe, declarative template files.
+
+## Updates without manual reinstallation
+
+QPA checks the public GitHub stable-release feed after its window opens. When a newer stable version is available, it displays the version and release notes. The user chooses whether to install it now or postpone it.
+
+When accepted, QPA downloads the official installer, verifies its SHA-256 checksum, closes itself and runs the installer in quiet upgrade mode over the existing installation. The user does not need to uninstall the old version, find a new download or manually reinstall the application. Preferences are stored separately under the Windows user's Local AppData folder and are preserved during upgrades. A **Check for updates** command is also available in the main window.
+
+- Update checks are non-blocking; network failures never prevent printing or offline use.
+- Updates are not installed without user consent.
+- The update installer does not overwrite the user's settings or source images.
+- Only stable releases are offered by the in-app updater; previews remain separate.
+- The update feed and downloads are public GitHub assets. QPA contains no GitHub token or private credential.
+
+See [Free Distribution and Update Policy](docs/LICENSING.md).
 
 ## Design principles
 
-1. **Small, not limited.** The main window is a compact print dialog, not a cockpit or full-screen editor.
-2. **Progressive disclosure.** Keep everyday actions visible; reveal advanced tools only when requested.
-3. **Native feel.** Use Windows conventions, Fluent design language, familiar keyboard behavior, and Fluent UI System Icons.
-4. **Preview before commitment.** The page preview must reflect the actual printable layout and warn about clipping, low resolution, and unsupported printer options.
+1. **Small, not limited.** The main window is a compact print workspace.
+2. **Progressive disclosure.** Everyday actions stay visible; advanced tools appear only when requested.
+3. **Native feel.** Use Windows conventions and familiar keyboard behaviour.
+4. **Preview before commitment.** The page preview should reflect the actual printable layout and warn about clipping or low resolution.
 5. **Protect originals.** Editing is non-destructive; source image files are never silently overwritten.
-6. **Fast first, heavy work on demand.** Image enhancement and upscaling run asynchronously and never block dialog startup.
-7. **Honest capabilities.** Printer-specific settings depend on the installed driver; enhancement cannot reconstruct detail that is absent from the source.
+6. **Honest capabilities.** Printer-specific settings depend on the installed driver; enhancement cannot reconstruct detail absent from the source.
 
 ## Default print profile
 
@@ -43,66 +61,71 @@ Qaem Print Assistant (QPA) is a planned commercial desktop utility for Windows 1
 | Margins | Safe printable margins |
 | Quality | Balanced / standard |
 | Enhancement | Suggested, not forced |
-| Ink saving | Optional Eco mode |
 | Destination | Last selected printer; PDF available |
 
-Defaults are starting points. The actual printable area and supported options are determined by the selected printer driver.
+The actual printable area and supported options are determined by the selected printer driver.
 
 ## Intended Windows workflow
 
 - **File Explorer:** Select one or more images → right-click → **Print with QPA**.
-- **Keyboard:** Ctrl+P integration is planned where the host application supports a registered print workflow. QPA cannot globally replace every application's private print dialog.
 - **Print destination:** Physical printer or **Save as PDF**.
-- **Multi-image jobs:** Batch editing, per-image overrides, multi-up sheets, and automatic pagination.
+- **Multi-image jobs:** Batch editing, per-image overrides, multi-up sheets and automatic pagination.
+- **Windows dialog:** Users can choose QPA quick print or open the native Windows driver dialog.
 
 ## Product architecture
 
-The product is planned as independently testable modules:
+The product is organised into independently testable modules:
 
-- **QPA.Desktop** — compact Windows desktop experience and Fluent-style controls.
-- **QPA.Printing** — printer discovery, page composition, print spooler integration, and PDF output.
+- **QPA.Desktop** — Windows desktop experience and controls.
+- **QPA.Printing** — printer discovery, page composition, print spooler integration and PDF output.
 - **QPA.Imaging** — non-destructive image transforms and batch operations.
 - **QPA.Templates** — built-in and importable layout definitions.
-- **QPA.Licensing.Client** — activation UI, signed license state, and bounded offline grace.
-- **QPA.Integration** — File Explorer entry points and future ecosystem hooks.
+- **QPA.Integration** — File Explorer entry points and Windows shell integration.
+- **QPA.Updates** — public release discovery, checksum verification and in-place upgrade orchestration.
 
-The licensing authority and code-issuance tools belong on the server side, not in the desktop executable. See [Licensing Architecture](docs/LICENSING.md).
+## Privacy
 
-## Commercial licensing and source distribution
+QPA does not require an account and does not upload images, documents or print contents. The updater contacts GitHub to check for public release metadata and, only after the user accepts an update, downloads the published installer and checksum. No private token is embedded in the app. Optional diagnostics, if introduced, must require explicit consent and exclude document contents.
 
-QPA is a **proprietary commercial product**. This public repository is the product's public home for product information, brand assets, documentation, release notes, and support entry points. The production application source, signing material, license-signing keys, and private licensing administration service must remain in restricted repositories and secret stores.
-
-A public GitHub repository is readable by anyone. A proprietary notice does not technically prevent copying of visible source. Keeping the implementation and signing secrets private is therefore part of the product's protection model.
-
-## Contact and orders
+## Support
 
 - Website: [qaemsystem.ir](https://qaemsystem.ir)
-- License orders and support: [abbasjj@ymail.com](mailto:abbasjj@ymail.com)
+- Technical support: [abbasjj@ymail.com](mailto:abbasjj@ymail.com)
 - Telegram: [@abbasjj32](https://t.me/abbasjj32)
-
-For the initial release, customers request a license by email. Payment instructions are provided in the reply, and license codes are issued manually after payment confirmation. Website checkout and payment automation are future integrations.
-
-## Search keywords
-
-Windows photo printing, photo print assistant, image printing software, Windows print dialog, print multiple photos on one page, A4 photo printing, custom photo layout, batch image editing, document cleanup, scan enhancement, perspective correction, grayscale printing, ink saving, toner saving, print to PDF, photo crop, image upscaling, Windows 10, Windows 11, Microsoft Fluent Design, Qaem, QPA.
 
 ## Repository map
 
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Technical architecture](docs/ARCHITECTURE.md)
-- [Licensing architecture](docs/LICENSING.md)
+- [Free distribution and update policy](docs/LICENSING.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Preview test plan](docs/PREVIEW_TEST_PLAN.md)
 - [Quick start guide](docs/QUICK_START.md)
 - [Brand assets](assets/brand/)
 - [Security policy](SECURITY.md)
-- [Support and orders](SUPPORT.md)
-- [Commercial license](LICENSE)
+- [Support](SUPPORT.md)
+- [Free-use terms](LICENSE)
 
-## Download the preview
+## Download
 
-The latest Windows x64 preview installer, portable package, and SHA-256 checksums are published in [GitHub Releases](https://github.com/abbasjj32-lang/qaem-print-assistant/releases/latest). Read the [Quick Start](docs/QUICK_START.md) and [Preview Test Plan](docs/PREVIEW_TEST_PLAN.md) before testing.
+The latest Windows x64 preview installer, portable package and SHA-256 checksums are published in [GitHub Releases](https://github.com/abbasjj32-lang/qaem-print-assistant/releases). Stable releases will appear there as well and will be detected by the in-app updater.
+
+## Next milestone: QPA 0.5
+
+The next planned milestone focuses on a professional settings centre, complete Persian/RTL interface support, and two differentiating workflows: **Print Readiness Inspector** (page-level preflight checks with safe fixes) and **Smart Job Recipes** (reusable, previewable print workflows). Settings categories will include General, Printing, Workflow, Performance, Updates, and About & Diagnostics. See [QPA 0.5 issue #7](https://github.com/abbasjj32-lang/qaem-print-assistant/issues/7) and the [product specification](docs/PRODUCT_SPEC.md).
+
+**Important:** these QPA 0.5 items are planned and specified; they are not yet implemented in the current 0.4.0 preview. The current preview already includes the native Windows print dialog option and the independent close-after-print preference in the print workspace.
 
 ## Current release state
 
-The repository contains an installable WPF preview. The current 0.2.0 preview supports JPG/JPEG, PNG, BMP, TIFF, and GIF imports; Explorer context-menu launch; multi-image pages; draggable per-image placement; 25–200% per-image scaling; manual brightness/contrast; crop and rotation; poster tiling; printer selection; and PDF/physical print output. PDF/Office document rendering is not included. Preview builds are for user testing only. Online activation, publisher code signing, advanced AI restoration/upscaling, and a full template editor are not part of this preview. A production release requires Windows/printer testing, a live licensing service, code signing, privacy/EULA review, and installer verification.
+The latest development line is **0.4.0 Preview**. It focuses on reducing everyday print friction:
+
+- Explorer multi-select is aggregated into one QPA window, including when Windows starts multiple shell activations.
+- The left document strip uses larger numbered thumbnails that can be dragged to reorder the print sequence.
+- Normal **Print** sends directly to the selected/default printer; **Save as PDF** remains a separate save workflow.
+- **Fit entire document** is the default and preserves the full source. **Fill page** is an explicit crop-to-cover choice.
+- Per-image sizing supports 10–400%; on-page handles provide direct resize and 90° rotation.
+- Duplex mode shows front/back page pairings in the main workspace.
+- Offline document tools include four-corner detection with manual adjustment, perspective correction, local text contrast, shadow/fold shading reduction, denoising/sharpening, JPEG artefact cleanup, a text-document cleanup pipeline, blank-margin trimming, grayscale and adaptive black-and-white.
+
+These scan tools use local deterministic computer vision, not generative AI. They can reduce visible compression noise and improve document readability, but cannot reliably restore detail discarded by compression or physically reconstruct every crease. PDF/Word document import, OCR/editable-text recovery, offline generative AI and super-resolution are not included in this preview.
