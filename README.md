@@ -103,6 +103,12 @@ Windows photo printing, photo print assistant, image printing software, Windows 
 
 The latest Windows x64 preview installer, portable package, and SHA-256 checksums are published in [GitHub Releases](https://github.com/abbasjj32-lang/qaem-print-assistant/releases/latest). Read the [Quick Start](docs/QUICK_START.md) and [Preview Test Plan](docs/PREVIEW_TEST_PLAN.md) before testing.
 
+## Next milestone: QPA 0.5
+
+The next planned milestone focuses on a professional settings centre, complete Persian/RTL interface support, and two differentiating workflows: **Print Readiness Inspector** (page-level preflight checks with safe fixes) and **Smart Job Recipes** (reusable, previewable print workflows). The settings architecture includes General, Printing, Workflow, Performance, Account & Licence, and About & Diagnostics categories. See [QPA 0.5 issue #7](https://github.com/abbasjj32-lang/qaem-print-assistant/issues/7) and the [product specification](docs/PRODUCT_SPEC.md).
+
+**Important:** these QPA 0.5 items are planned and specified; they are not yet implemented in the current 0.4.0 preview. The current preview already includes the native Windows print dialog option and the independent close-after-print preference in the print workspace.
+
 ## Current release state
 
 The latest development line is **0.4.0 Preview**. It focuses on reducing everyday print friction:
