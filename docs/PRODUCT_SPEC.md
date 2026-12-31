@@ -4,18 +4,22 @@
 - Name: Qaem Print Assistant (QPA)
 - Publisher: Qaem System
 - Platforms: Windows 10 and Windows 11; supported builds are listed per release.
-- UI language: English.
-- Commercial model: single-device licence with online activation.
+- UI language: English initially, with Persian (fa-IR, RTL) and English (en-US, LTR) as the planned complete language options.
+- Distribution: free for everyone, including personal, educational, organisational and commercial use. No activation, account, subscription, trial or paid edition.
 
 ## Experience
 - Compact, non-maximised print dialog; no full-screen editor as the default.
 - Microsoft Fluent-inspired layout and Microsoft Fluent UI System Icons.
-- English controls, accessible tooltips, keyboard navigation, focus states, and Windows
-  light/dark theme support.
-- Progressive disclosure: routine controls stay visible; advanced tools appear only
-  when requested.
+- Accessible tooltips, keyboard navigation, focus states, and Windows light/dark theme support.
+- Progressive disclosure: routine controls stay visible; advanced tools appear only when requested.
 - The window must appear before heavy image-processing or network operations finish.
 - No decorative or non-functional controls in release builds.
+
+## Free access and privacy
+- All published application features are available without payment or activation.
+- No user account, activation code, device binding, subscription, trial expiry or paid tier.
+- Printing and image preparation work offline. Network access is used only for optional public update checks and accepted update downloads.
+- Personal images, documents and print contents remain on the user's PC; QPA does not upload them.
 
 ## Default print profile
 
@@ -103,33 +107,36 @@ restoration runs only on demand.
 - Display the dialog before optional processing completes.
 - Generate thumbnails/previews asynchronously with bounded memory/cache.
 - Keep idle background resource use close to zero; no always-running heavyweight service.
-- Branded signed installer/uninstaller; detect OS, architecture, existing version, and
-  prerequisites; preserve templates/settings during upgrades.
+- Branded installer/uninstaller; detect OS, architecture, existing version and prerequisites.
+- Preserve templates/settings during upgrades.
 - Register and remove the File Explorer command cleanly.
 
-## Licensing
-Online activation with a unique 16-digit code, server-side validation, device binding,
-controlled recovery/transfer, and bounded offline grace. No issuance secret or signing
-private key is embedded in the desktop client. Initial email orders and manual issuance
-must use the same service that later website checkout will use.
+## Built-in updates
+- Check the public GitHub stable-release feed after the main window appears, without delaying startup.
+- Provide a manual **Check for updates** command.
+- Display version and release notes and ask before applying an update.
+- Download the public installer and SHA-256 manifest over HTTPS; verify the exact installer hash.
+- Apply the update over the existing per-user installation using the same Inno Setup AppId and path.
+- Preserve settings under Local AppData; never require the user to uninstall or manually reinstall.
+- Never install silently, force a restart, or block offline printing when the network is unavailable.
+- Offer stable releases only; preview releases are separate.
 
 ## v1 acceptance gates
-Clean install/upgrade/uninstall, activation and transfer, multi-image input, physical
-print and PDF output, preview/output geometry, printer capability reporting,
-non-destructive editing, batch cancellation, low-memory tests, signed release artifacts,
-privacy notice, and EULA must all pass before a production release.
-
+Clean install and in-place upgrade, update rollback/failure handling, multi-image input,
+physical print and PDF output, preview/output geometry, printer capability reporting,
+non-destructive editing, batch cancellation, low-memory tests, SHA-256 update verification,
+privacy notice, and Windows manual test matrix must pass before a production release.
 
 ## QPA 0.5 — Settings centre and differentiating workflows
 
 The next product milestone is tracked in [Issue #7](https://github.com/abbasjj32-lang/qaem-print-assistant/issues/7).
 
 ### Professional settings centre
-Settings are organised into General, Printing, Workflow, Performance, Account & Licence, and About & Diagnostics. The settings window must provide search, contextual descriptions, persistent preferences, reset-to-defaults, and safe Apply/Cancel behaviour. The UI language selector must support Persian (fa-IR) with a complete right-to-left layout and English (en-US) with left-to-right layout. Language selection must apply consistently to navigation, dialogs, tooltips, status messages and accessibility names.
+Settings are organised into General, Printing, Workflow, Performance, Updates, and About & Diagnostics. The settings window must provide search, contextual descriptions, persistent preferences, reset-to-defaults, and safe Apply/Cancel behaviour. The UI language selector must support Persian (fa-IR) with a complete right-to-left layout and English (en-US) with left-to-right layout. Language selection must apply consistently to navigation, dialogs, tooltips, status messages and accessibility names.
 
 The Printing category exposes two independent preferences: the default QPA print action (QPA quick print or the native Windows driver dialog), and whether QPA closes after a successfully submitted physical print job. The user can also open an empty native Windows print dialog for driver configuration. PDF export and failed/cancelled jobs must not trigger close-after-print. QPA may register as the default image print handler or Explorer command where Windows supports it; it must not claim to replace every application's private print dialog.
 
-The Account & Licence category displays the customer/registered name and licence metadata only when verified or explicitly entered. Activation codes are masked in normal views. No fabricated code, edition, expiry, or active status may be displayed. Offline activation request export and signed licence import become available only when the licensing client is implemented.
+The Updates category exposes automatic update checks, current and available versions, release notes, update download progress, checksum verification status, and a clear install-now/postpone choice. The updater must preserve the user's preferences and must not interrupt a print job.
 
 ### Differentiating capability 1: Print Readiness Inspector
 Before printing, inspect each output page for content outside printable bounds, clipping, low effective resolution, blank or near-blank pages, unusually large source files, likely readability problems, and mismatches between requested paper/duplex settings and driver capabilities. Present page-level findings with severity and safe suggested fixes. Never modify source images silently; user confirmation is required for any change.
@@ -137,4 +144,4 @@ Before printing, inspect each output page for content outside printable bounds, 
 ### Differentiating capability 2: Smart Job Recipes
 Allow users to save named, reusable print workflows covering paper, orientation, colour, fit/fill, layout, margins, copies, duplex, cleanup settings and per-job overrides. Suggest relevant recipes from file dimensions and content type, but always show the resulting preview and require explicit application. Recipes are portable declarative data, not executable scripts.
 
-These are planned QPA 0.5 requirements, not claims that the features are already implemented in QPA 0.4.0 Preview.
+These two differentiating workflows and the complete QPA 0.5 settings centre remain planned requirements; do not describe them as implemented until the application code and validation are complete.

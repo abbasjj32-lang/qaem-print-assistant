@@ -1,24 +1,38 @@
-PROPRIETARY COMMERCIAL SOFTWARE LICENSE
+FREE-OF-CHARGE END-USER LICENSE
 
+Qaem Print Assistant (QPA)
 Copyright (c) 2026 Qaem System. All rights reserved.
 
-This repository and its materials are proprietary. Unless Qaem System has granted you a
-separate written licence, you may view this repository for evaluation and reference only.
+1. Free use
+Qaem System grants every person and organisation a worldwide, perpetual, non-exclusive,
+royalty-free permission to download, install and use the officially published QPA
+application for personal, educational, charitable, organisational and commercial work.
+There is no purchase price, subscription, activation code, trial period, account,
+device quota, feature paywall or paid edition.
 
-Without prior written permission, you may not copy, modify, publish, distribute,
-sublicense, sell, commercially exploit, or remove notices from these materials. No
-source-code licence is granted by making this repository public. Public visibility does
-not mean open-source availability.
+2. Sharing the application
+You may share a link to the official QPA download page. You may also redistribute an
+unaltered copy of an official installer without charging a fee, provided that you retain
+the product and copyright notices and do not misrepresent its origin. Do not bundle QPA
+with malware, unwanted software or misleading offers.
 
-A purchased end-user licence grants only the usage rights stated in the applicable order,
-licence certificate, or end-user licence agreement (EULA). Payment does not transfer
-ownership or intellectual property.
+3. Source and ownership
+The QPA name, brand assets and source code remain the property of Qaem System. This
+free-use permission applies to the published application; it does not grant permission
+to relicense, sell, sublicense or publish modified source-code versions. A separate
+open-source source-code licence would be required for those activities.
 
-THE MATERIALS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, TO THE MAXIMUM
-EXTENT PERMITTED BY APPLICABLE LAW.
+4. Updates
+Stable application updates are provided without charge. QPA can check the public GitHub
+releases feed, verify the downloaded installer against the published SHA-256 checksum,
+and apply the update over the existing installation. Updates are optional and are never
+forced while the user is working.
 
-Commercial licensing, distribution, or partnership:
-abbasjj@ymail.com
-https://qaemsystem.ir
+5. No warranty
+QPA is provided "AS IS", without warranty of any kind, to the maximum extent permitted
+by applicable law. The user remains responsible for reviewing print settings and
+confirming output before running important or costly print jobs.
 
-This notice is not a substitute for a jurisdiction-specific EULA or legal review.
+Official project and downloads:
+https://github.com/abbasjj32-lang/qaem-print-assistant
+Support: abbasjj@ymail.com
