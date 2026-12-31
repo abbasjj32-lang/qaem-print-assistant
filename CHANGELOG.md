@@ -1,10 +1,10 @@
 # Changelog
 
-All notable public product and documentation changes will be recorded here.
-
-The project has not released a production application yet.
+All notable product and documentation changes are recorded here.
 
 ## Unreleased
-- Established the QPA product identity and public repository.
-- Published the initial product overview, specification, architecture, and licensing plan.
-- Added scalable SVG brand assets and GitHub contribution/support templates.\n- Added asynchronous image loading, draggable page placement, batch corrections, cached grayscale output, and text overlays in the Windows preview.
+- Changed QPA to a free-to-use application for everyone; removed paid activation, trials and account requirements from the product policy.
+- Added an in-app stable-release update check, installer download and SHA-256 verification flow.
+- Added stable version-tag publishing to the Windows GitHub Actions workflow.
+- Added in-place upgrade documentation and clarified that settings live outside the installation folder.
+- The existing Windows preview remains a preview until the required manual printer and upgrade tests pass.
