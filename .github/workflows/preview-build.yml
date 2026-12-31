@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: qpa-build-\${{ github.ref }}
+  group: qpa-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -80,8 +80,8 @@ jobs:
       - name: Publish self-contained application
         shell: pwsh
         env:
-          APP_VERSION: \${{ steps.version.outputs.app_version }}
-          FILE_VERSION: \${{ steps.version.outputs.file_version }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
         run: |
           $ErrorActionPreference = 'Stop'
           dotnet --info
@@ -97,8 +97,8 @@ jobs:
       - name: Build branded installer
         shell: pwsh
         env:
-          APP_VERSION: \${{ steps.version.outputs.app_version }}
-          FILE_VERSION: \${{ steps.version.outputs.file_version }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
         run: |
           $ErrorActionPreference = 'Stop'
           choco install innosetup --yes --no-progress
@@ -112,7 +112,7 @@ jobs:
           if (-not $compilerPath) { throw "ISCC.exe was not found. Checked: $($candidates -join '; ')" }
           & $compilerPath "/DAppVersion=$env:APP_VERSION" "/DAppFileVersion=$env:FILE_VERSION" 'installer/QPA.iss'
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-          Copy-Item "installer/Output/QPA-Setup-$env:APP_VERSION-win-x64.exe" 'artifacts/QPA-Setup-win-x64.exe' -Force
+          Copy-Item "installer/Output/QPA-Setup-$($env:APP_VERSION)-win-x64.exe" 'artifacts/QPA-Setup-win-x64.exe' -Force
 
       - name: Generate SHA-256 checksums
         shell: pwsh
@@ -136,10 +136,10 @@ jobs:
         if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) && !startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: qpa-preview-\${{ github.run_number }}
-          name: Qaem Print Assistant 0.4.0 Preview \${{ github.run_number }}
+          tag_name: qpa-preview-${{ github.run_number }}
+          name: Qaem Print Assistant 0.4.0 Preview ${{ github.run_number }}
           prerelease: true
           generate_release_notes: true
           files: |
@@ -151,10 +151,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: \${{ github.ref_name }}
-          name: Qaem Print Assistant \${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          name: Qaem Print Assistant ${{ github.ref_name }}
           prerelease: false
           make_latest: true
           generate_release_notes: true
