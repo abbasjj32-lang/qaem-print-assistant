@@ -34,6 +34,7 @@ public partial class App : Application
 
         _pipeCancellation = new CancellationTokenSource();
         _mainWindow = new MainWindow(e.Args);
+        _mainWindow.Loaded += _mainWindow.CheckUpdatesOnStartup;
         MainWindow = _mainWindow;
         _mainWindow.Show();
 

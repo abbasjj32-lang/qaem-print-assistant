@@ -10,7 +10,7 @@
    <Grid Margin="18,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <Border Width="34" Height="34" CornerRadius="9" Background="#173451" VerticalAlignment="Center"><TextBlock Text="Q" Foreground="White" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
     <StackPanel Grid.Column="1" Margin="11,0" VerticalAlignment="Center"><TextBlock Text="Qaem Print Assistant" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Print smarter. Not harder." FontSize="11" Foreground="{StaticResource MutedBrush}"/></StackPanel>
-    <TextBlock Grid.Column="2" Text="QPA • Preview build" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
+    <Button Grid.Column="2" Style="{StaticResource QpaButton}" Click="CheckForUpdates_Click" Content="Check for updates" ToolTip="Check for and install the latest stable QPA update" VerticalAlignment="Center"/>
    </Grid>
   </Border>
   <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="#DCE3EA" BorderThickness="0,0,0,1">
